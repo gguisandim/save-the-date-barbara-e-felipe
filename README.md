@@ -1,6 +1,8 @@
 # Bárbara & Felipe — Save the Date
 
-Experiência editorial mobile-first em Next.js 15, React 19 e TypeScript. Todo o convite acontece em uma única viewport: oceano interativo, composição fotográfica e convite formam três atos controlados por estado React, sem rolagem da página ou mudança de rota. O áudio permanece montado e contínuo entre as cenas.
+Experiência editorial mobile-first em Next.js 15, React 19 e TypeScript. O convite percorre três seções consecutivas em rolagem vertical natural: abertura oceânica, composição fotográfica e formulário de convite. O áudio permanece montado e contínuo durante toda a navegação.
+
+O conteúdo possui traduções editoriais próprias para português brasileiro e inglês, centralizadas em `lib/i18n.ts`. O seletor `PT / EN` troca o idioma sem recarregar a página, atualiza o atributo `lang` do documento e guarda a preferência em `localStorage`, sem reiniciar áudio, animações ou posição da rolagem.
 
 ## Executar localmente
 
@@ -62,19 +64,17 @@ A abertura utiliza somente os dois vídeos principais da Pexels, centralizados e
 
 Não existe fallback visual alternativo: enquanto o vídeo remoto carrega, a abertura mantém apenas o tratamento cromático marítimo.
 
-A ambiência usa `public/media/mare-ambiente-suave.mp3`, uma gravação natural de ondas com 4min47s, disponibilizada em domínio público no [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Waves.ogg). O player aplica filtro de graves, suavização das frequências altas, volume final baixo, fade-in de 3,6 segundos e fade-out de 1,6 segundo. O áudio nunca começa sem interação.
+A ambiência usa `public/media/mare-ambiente-suave.mp3`, uma gravação natural de ondas com 4min47s, disponibilizada em domínio público no [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Waves.ogg). O player mantém volume final baixo, loop contínuo, fade-in de 3,6 segundos e fade-out de 1,6 segundo. Ele tenta iniciar automaticamente e, quando o navegador bloqueia autoplay, começa na primeira interação permitida. A escolha manual de desligar o som é respeitada.
 
-## Data do evento
+## Data e local do evento
 
-Edite `lib/event.ts`. A data oficial é 08 de agosto de 2027. Como o horário da cerimônia não foi informado, a contagem regressiva usa provisoriamente 00h00 em `America/Belem`.
+Edite `lib/event.ts`. A data oficial é 08 de agosto de 2027 e o local é Casa Caxoeiri, Salinas, PA. Como o horário da cerimônia não foi informado, a contagem regressiva usa provisoriamente 00h00 em `America/Belem`; esse identificador IANA representa o fuso horário regional, não o local do casamento.
 
 ## Validação visual
 
-`scripts/visual_qa.mjs` usa Chrome DevTools Protocol contra uma instância Chromium já iniciada com porta de depuração. Ele percorre os três atos por mouse, toque e teclado em 1440, 390 e 360 px; captura a ondulação do oceano e cada composição; verifica a ausência de rolagem da página, continuidade do áudio, foco, `prefers-reduced-motion`, rolagem interna do formulário, ViaCEP e envio real para o banco de QA.
+`scripts/visual_qa.mjs` usa Chrome DevTools Protocol contra uma instância Chromium já iniciada com porta de depuração. Ele percorre as três seções em 1440, 820 e 390 px, registra capturas e verifica rolagem natural, revelação das fotografias, persistência e fallback do áudio, continuidade sonora durante a troca de idioma, preferência PT/EN, validações traduzidas, `prefers-reduced-motion` e rolagem interna do formulário.
 
-Além dos controles visíveis, `←`, `→`, `Page Up`, `Page Down`, `Home` e `End` navegam entre os atos. Os indicadores laterais também permitem acesso direto a qualquer cena.
-
-O site respeita `prefers-reduced-motion`, pausa o vídeo quando necessário e mantém o áudio ambiente ativo durante toda a navegação até que a pessoa o desligue ou saia da página.
+O site respeita `prefers-reduced-motion` e mantém o áudio ambiente ativo durante toda a rolagem até que a pessoa o desligue.
 
 Com a aplicação de QA em execução, a auditoria de respostas da API e do conteúdo cifrado pode ser repetida com:
 

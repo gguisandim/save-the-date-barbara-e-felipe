@@ -1,16 +1,17 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useI18n } from "@/components/I18nProvider";
 import { getTimeLeft, type TimeLeft } from "@/lib/event";
 
-const LABELS: { key: keyof Omit<TimeLeft, "complete">; label: string }[] = [
-  { key: "days", label: "DIAS" },
-  { key: "hours", label: "HORAS" },
-  { key: "minutes", label: "MIN" },
-  { key: "seconds", label: "SEG" },
-];
-
 export function Countdown() {
+  const { t } = useI18n();
+  const labels: { key: keyof Omit<TimeLeft, "complete">; label: string }[] = [
+    { key: "days", label: t.countdown.days },
+    { key: "hours", label: t.countdown.hours },
+    { key: "minutes", label: t.countdown.minutes },
+    { key: "seconds", label: t.countdown.seconds },
+  ];
   // Calculado depois da montagem para evitar diferença entre HTML do servidor e navegador.
   const [time, setTime] = useState<TimeLeft | null>(null);
 
@@ -22,12 +23,12 @@ export function Countdown() {
   }, []);
 
   if (time?.complete) {
-    return <p className="countdown-finished">O GRANDE DIA CHEGOU</p>;
+    return <p className="countdown-finished">{t.countdown.finished}</p>;
   }
 
   return (
-    <div className="countdown" role="timer" aria-label="Contagem regressiva até o evento">
-      {LABELS.map(({ key, label }, index) => (
+    <div className="countdown" role="timer" aria-label={t.countdown.ariaLabel}>
+      {labels.map(({ key, label }, index) => (
         <div className="time-slot-with-rule" key={key}>
           {index !== 0 && <span className="time-divider" aria-hidden="true" />}
           <div className="time-slot">

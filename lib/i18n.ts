@@ -1,0 +1,307 @@
+export type Locale = "pt-BR" | "en";
+
+export type TranslationDictionary = {
+  language: {
+    label: string;
+    portuguese: string;
+    english: string;
+  };
+  hero: {
+    ambience: string;
+    autoplayFallback: string;
+  };
+  countdown: {
+    days: string;
+    hours: string;
+    minutes: string;
+    seconds: string;
+    ariaLabel: string;
+    finished: string;
+  };
+  audio: {
+    listen: string;
+    turnOff: string;
+  };
+  event: {
+    sectionLabel: string;
+    date: string;
+    quoteLine1: string;
+    quoteLine2: string;
+  };
+  photos: {
+    sunset: string;
+    sail: string;
+    kiss: string;
+    look: string;
+    water: string;
+    closing: string;
+  };
+  closing: {
+    titleLine1: string;
+    titleLine2: string;
+    invitationCopy: string;
+    cta: string;
+    disclaimer: string;
+    backToStart: string;
+  };
+  form: {
+    close: string;
+    titleLine1: string;
+    titleLine2: string;
+    description: string;
+    fullName: string;
+    fullNamePlaceholder: string;
+    postalCode: string;
+    postalCodePlaceholder: string;
+    street: string;
+    streetPlaceholder: string;
+    number: string;
+    numberPlaceholder: string;
+    complement: string;
+    complementPlaceholder: string;
+    neighborhood: string;
+    neighborhoodPlaceholder: string;
+    city: string;
+    cityPlaceholder: string;
+    state: string;
+    statePlaceholder: string;
+    searchingAddress: string;
+    addressFound: string;
+    addressNotFound: string;
+    reviewFields: string;
+    submitting: string;
+    submit: string;
+    disclaimer: string;
+    successKicker: string;
+    successTitle: string;
+    successMessage: string;
+    successBack: string;
+    genericError: string;
+  };
+  validation: {
+    fullName: string;
+    cep: string;
+    street: string;
+    number: string;
+    neighborhood: string;
+    city: string;
+    state: string;
+  };
+  api: {
+    tooLarge: string;
+    invalidFormat: string;
+    invalidOrigin: string;
+    unreadable: string;
+    couldNotSubmit: string;
+    reviewFields: string;
+    rateLimit: string;
+    persistence: string;
+  };
+};
+
+export const translations: Record<Locale, TranslationDictionary> = {
+  "pt-BR": {
+    language: {
+      label: "Selecionar idioma",
+      portuguese: "Português",
+      english: "Inglês",
+    },
+    hero: {
+      ambience: "UM INSTANTE PARA SENTIR O MAR",
+      autoplayFallback: "O SOM SERÁ ATIVADO NA PRIMEIRA INTERAÇÃO",
+    },
+    countdown: {
+      days: "DIAS",
+      hours: "HORAS",
+      minutes: "MINUTOS",
+      seconds: "SEGUNDOS",
+      ariaLabel: "Contagem regressiva até o casamento",
+      finished: "O GRANDE DIA CHEGOU",
+    },
+    audio: {
+      listen: "OUVIR A PRAIA",
+      turnOff: "DESLIGAR SOM",
+    },
+    event: {
+      sectionLabel: "Save the Date de Bárbara e Felipe",
+      date: "08 de agosto de 2027",
+      quoteLine1: "Você desagua em mim,",
+      quoteLine2: "eu oceano.",
+    },
+    photos: {
+      sunset: "Bárbara abraça Felipe no veleiro ao pôr do sol",
+      sail: "Bárbara e Felipe em pé no veleiro apontando para o horizonte",
+      kiss: "Bárbara e Felipe se beijando no barco",
+      look: "Bárbara e Felipe olhando um para o outro",
+      water: "Os pés de Bárbara e Felipe tocando a água",
+      closing: "Felipe beija Bárbara no veleiro durante o pôr do sol",
+    },
+    closing: {
+      titleLine1: "Queremos você",
+      titleLine2: "perto de nós.",
+      invitationCopy: "Se você deseja compartilhar esse momento com a gente, deixe seu endereço para enviarmos nosso convite.",
+      cta: "QUERO RECEBER MEU CONVITE",
+      disclaimer: "O formulário não representa confirmação de presença.",
+      backToStart: "VOLTAR AO INÍCIO",
+    },
+    form: {
+      close: "Fechar formulário",
+      titleLine1: "Nosso convite",
+      titleLine2: "está a caminho.",
+      description: "Queremos que o nosso convite chegue até você. Preencha seus dados abaixo.",
+      fullName: "NOME COMPLETO",
+      fullNamePlaceholder: "Nome e sobrenome",
+      postalCode: "CEP",
+      postalCodePlaceholder: "00000-000",
+      street: "RUA OU AVENIDA",
+      streetPlaceholder: "Nome da rua ou avenida",
+      number: "NÚMERO",
+      numberPlaceholder: "Nº",
+      complement: "COMPLEMENTO (OPCIONAL)",
+      complementPlaceholder: "Apartamento, bloco ou referência",
+      neighborhood: "BAIRRO",
+      neighborhoodPlaceholder: "Bairro",
+      city: "CIDADE",
+      cityPlaceholder: "Cidade",
+      state: "ESTADO",
+      statePlaceholder: "UF",
+      searchingAddress: "Buscando endereço…",
+      addressFound: "Endereço encontrado. Você pode editá-lo.",
+      addressNotFound: "Não encontramos o CEP. Preencha o endereço manualmente.",
+      reviewFields: "Revise os campos destacados antes de continuar.",
+      submitting: "GUARDANDO SEU ENDEREÇO…",
+      submit: "ENVIAR MEU ENDEREÇO",
+      disclaimer: "Este formulário é somente para o envio do convite e não representa confirmação de presença.",
+      successKicker: "ENDEREÇO RECEBIDO",
+      successTitle: "Recebemos seu endereço.",
+      successMessage: "Em breve, nosso convite chegará até você!",
+      successBack: "Voltar à nossa história",
+      genericError: "Não foi possível enviar seu endereço.",
+    },
+    validation: {
+      fullName: "Informe o nome completo.",
+      cep: "Informe um CEP válido com 8 números.",
+      street: "Informe a rua ou avenida.",
+      number: "Informe o número.",
+      neighborhood: "Informe o bairro.",
+      city: "Informe a cidade.",
+      state: "Selecione o estado.",
+    },
+    api: {
+      tooLarge: "Requisição muito grande.",
+      invalidFormat: "Formato de envio inválido.",
+      invalidOrigin: "Origem de envio inválida.",
+      unreadable: "Não foi possível ler os dados enviados.",
+      couldNotSubmit: "Não foi possível concluir o envio.",
+      reviewFields: "Revise os campos destacados.",
+      rateLimit: "Muitas tentativas. Aguarde um pouco antes de enviar novamente.",
+      persistence: "Não foi possível guardar seu endereço agora. Tente novamente em instantes.",
+    },
+  },
+  en: {
+    language: {
+      label: "Select language",
+      portuguese: "Portuguese",
+      english: "English",
+    },
+    hero: {
+      ambience: "A MOMENT TO FEEL THE OCEAN",
+      autoplayFallback: "SOUND WILL START WITH YOUR FIRST INTERACTION",
+    },
+    countdown: {
+      days: "DAYS",
+      hours: "HOURS",
+      minutes: "MINUTES",
+      seconds: "SECONDS",
+      ariaLabel: "Countdown to the wedding",
+      finished: "OUR WEDDING DAY IS HERE",
+    },
+    audio: {
+      listen: "LISTEN TO THE OCEAN",
+      turnOff: "TURN SOUND OFF",
+    },
+    event: {
+      sectionLabel: "Bárbara and Felipe's Save the Date",
+      date: "August 8, 2027",
+      quoteLine1: "Você desagua em mim,",
+      quoteLine2: "eu oceano.",
+    },
+    photos: {
+      sunset: "Bárbara embraces Felipe on the sailboat at sunset",
+      sail: "Bárbara and Felipe standing on the sailboat and pointing toward the horizon",
+      kiss: "Bárbara and Felipe kissing on the boat",
+      look: "Bárbara and Felipe looking at each other",
+      water: "Bárbara and Felipe dipping their feet into the water",
+      closing: "Felipe kisses Bárbara on the sailboat at sunset",
+    },
+    closing: {
+      titleLine1: "We want you",
+      titleLine2: "by our side.",
+      invitationCopy: "If you would like to share this special moment with us, please leave your address so we can send you our wedding invitation.",
+      cta: "SEND ME AN INVITATION",
+      disclaimer: "Submitting this form does not confirm your attendance.",
+      backToStart: "BACK TO THE BEGINNING",
+    },
+    form: {
+      close: "Close form",
+      titleLine1: "Our invitation",
+      titleLine2: "is on its way.",
+      description: "We would love to send our wedding invitation to you. Please fill in your details below.",
+      fullName: "FULL NAME",
+      fullNamePlaceholder: "First and last name",
+      postalCode: "POSTAL CODE",
+      postalCodePlaceholder: "00000-000",
+      street: "STREET ADDRESS",
+      streetPlaceholder: "Street or avenue",
+      number: "STREET NUMBER",
+      numberPlaceholder: "No.",
+      complement: "ADDRESS LINE 2 (OPTIONAL)",
+      complementPlaceholder: "Apartment, unit or additional details",
+      neighborhood: "NEIGHBORHOOD",
+      neighborhoodPlaceholder: "Neighborhood",
+      city: "CITY",
+      cityPlaceholder: "City",
+      state: "STATE",
+      statePlaceholder: "State / UF",
+      searchingAddress: "Looking up your address…",
+      addressFound: "Address found. You can edit it if needed.",
+      addressNotFound: "We could not find this postal code. Please enter the address manually.",
+      reviewFields: "Please review the highlighted fields before continuing.",
+      submitting: "SUBMITTING YOUR ADDRESS…",
+      submit: "SUBMIT MY ADDRESS",
+      disclaimer: "Submitting this form does not confirm your attendance.",
+      successKicker: "ADDRESS RECEIVED",
+      successTitle: "We received your address.",
+      successMessage: "Our invitation will be on its way to you soon!",
+      successBack: "Back to our story",
+      genericError: "We could not submit your address.",
+    },
+    validation: {
+      fullName: "Please enter your full name.",
+      cep: "Please enter a valid 8-digit Brazilian postal code.",
+      street: "Please enter your street address.",
+      number: "Please enter the street number.",
+      neighborhood: "Please enter your neighborhood.",
+      city: "Please enter your city.",
+      state: "Please select your state.",
+    },
+    api: {
+      tooLarge: "The request is too large.",
+      invalidFormat: "Invalid submission format.",
+      invalidOrigin: "Invalid submission origin.",
+      unreadable: "We could not read the submitted information.",
+      couldNotSubmit: "We could not complete your submission.",
+      reviewFields: "Please review the highlighted fields.",
+      rateLimit: "Too many attempts. Please wait a little before trying again.",
+      persistence: "We could not save your address right now. Please try again shortly.",
+    },
+  },
+};
+
+export function getTranslations(locale: Locale) {
+  return translations[locale];
+}
+
+export function localeFromLanguageHeader(value: string | null): Locale {
+  return value?.toLowerCase().startsWith("en") ? "en" : "pt-BR";
+}

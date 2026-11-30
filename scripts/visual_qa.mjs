@@ -2,13 +2,13 @@ import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 const debuggingPort = process.env.CDP_PORT || "9223";
-const baseUrl = process.env.QA_URL || "http://localhost:3100";
+const baseUrl = process.env.QA_URL || "http://localhost:3000";
 const outputDir = path.resolve(process.env.QA_OUTPUT || ".qa");
 await mkdir(outputDir, { recursive: true });
 
 const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
 let targets;
-for (let attempt = 0; attempt < 20; attempt += 1) {
+for (let attempt = 0; attempt < 30; attempt += 1) {
   try {
     targets = await fetch(`http://127.0.0.1:${debuggingPort}/json/list`).then((response) => response.json());
     if (targets.length) break;
@@ -61,226 +61,197 @@ async function navigate(width, height, reducedMotion = false) {
     features: [{ name: "prefers-reduced-motion", value: reducedMotion ? "reduce" : "no-preference" }],
   });
   await send("Page.navigate", { url: baseUrl });
-  await sleep(3500);
+  await sleep(3200);
 }
 
-async function selectorCenter(selector) {
-  return evaluate(`(() => {
-    const node = document.querySelector(${JSON.stringify(selector)});
-    if (!node) throw new Error("Missing selector: " + ${JSON.stringify(selector)});
-    const rect = node.getBoundingClientRect();
-    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
-  })()`);
+async function reload() {
+  await send("Page.reload", { ignoreCache: true });
+  await sleep(2600);
+}
+
+async function scrollTo(selector, align = "start") {
+  await evaluate(`document.querySelector(${JSON.stringify(selector)}).scrollIntoView({ block: ${JSON.stringify(align)} })`);
+  await sleep(1500);
 }
 
 async function mouseClick(selector) {
-  const point = await selectorCenter(selector);
-  await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: point.x, y: point.y });
+  const point = await evaluate(`(() => {
+    const rect = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
+    return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+  })()`);
   await send("Input.dispatchMouseEvent", { type: "mousePressed", x: point.x, y: point.y, button: "left", clickCount: 1 });
   await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: point.x, y: point.y, button: "left", clickCount: 1 });
-}
-
-async function touch(selector) {
-  const point = await selectorCenter(selector);
-  await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: point.x, y: point.y }] });
-  await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
-}
-
-async function pressKey(key, code = key) {
-  await send("Input.dispatchKeyEvent", { type: "keyDown", key, code });
-  await send("Input.dispatchKeyEvent", { type: "keyUp", key, code });
 }
 
 await send("Page.enable");
 await send("Runtime.enable");
 
 await navigate(1440, 900);
-await screenshot("desktop-act-1-ocean.png");
-const beforeInteraction = await evaluate(`({
-  act: document.querySelector('.experience-shell').dataset.act,
-  scrollLocked: document.documentElement.scrollHeight === document.documentElement.clientHeight,
-  cue: document.querySelector('.discovery-cue').innerText.trim(),
-  videoSource: new URL(document.querySelector('video').currentSrc).pathname,
-  currentProgress: document.querySelector('.act-progress [aria-current="step"]').getAttribute('aria-label')
+await evaluate("localStorage.removeItem('bf-save-the-date-locale')");
+await reload();
+await screenshot("desktop-01-ocean.png");
+const initial = await evaluate(`({
+  sections: document.querySelectorAll('.experience-scene').length,
+  scrollNatural: document.documentElement.scrollHeight > document.documentElement.clientHeight && getComputedStyle(document.body).overflowY !== 'hidden',
+  noSideNavigation: !document.querySelector('.act-progress'),
+  noDiscoveryMessage: !document.body.innerText.includes('TOQUE PARA DESCOBRIR'),
+  soundPosition: getComputedStyle(document.querySelector('.global-sound-toggle')).position,
+  soundBottom: document.querySelector('.global-sound-toggle').getBoundingClientRect().bottom <= innerHeight,
+  audioLoop: document.querySelector('audio').loop,
+  audioSource: new URL(document.querySelector('audio').currentSrc).pathname,
+  language: document.documentElement.lang,
+  languageSelectorFixed: getComputedStyle(document.querySelector('.language-toggle')).position === 'fixed',
+  noHeroSaveTheDate: !document.querySelector('#inicio').innerText.includes('SAVE THE DATE'),
+  boatOnLeft: document.querySelector('.sailboat-signature').getBoundingClientRect().left < innerWidth / 2
 })`);
-await sleep(1000);
-const stillWaiting = await evaluate("document.querySelector('.experience-shell').dataset.act");
 
-await mouseClick(".sound-toggle");
-await sleep(600);
-const audioBefore = await evaluate(`({
-  pressed: document.querySelector('.sound-toggle').getAttribute('aria-pressed'),
+await mouseClick(".hero-content");
+await sleep(700);
+const afterFirstInteraction = await evaluate(`({
   paused: document.querySelector('audio').paused,
-  currentTime: document.querySelector('audio').currentTime,
-  source: new URL(document.querySelector('audio').currentSrc).pathname,
-  duration: document.querySelector('audio').duration,
-  loop: document.querySelector('audio').loop,
-  visualState: document.querySelector('.sound-toggle').dataset.audioState,
-  act: document.querySelector('.experience-shell').dataset.act
+  pressed: document.querySelector('.global-sound-toggle').getAttribute('aria-pressed'),
+  label: document.querySelector('.global-sound-toggle').innerText.trim()
 })`);
 
-await mouseClick(".ocean-touch-surface");
-await sleep(140);
-await screenshot("desktop-ocean-ripple.png");
-await sleep(2160);
-await screenshot("desktop-act-2-photos.png");
-const desktopPhotos = await evaluate(`({
-  act: document.querySelector('.experience-shell').dataset.act,
-  visiblePhotos: [...document.querySelectorAll('.act-photo')].filter((node) => getComputedStyle(node).opacity === '1').length,
-  scrollLocked: document.documentElement.scrollHeight === document.documentElement.clientHeight,
-  focusManaged: document.activeElement.matches('.experience-scene.scene-active'),
-  audioPaused: document.querySelector('audio').paused,
-  audioAdvanced: document.querySelector('audio').currentTime > ${audioBefore.currentTime}
+await evaluate(`(() => {
+  window.__qaAudio = document.querySelector('audio');
+  window.__qaScrollY = scrollY;
+  window.__qaAudioTime = window.__qaAudio.currentTime;
+})()`);
+await mouseClick(".language-toggle button:nth-of-type(2)");
+await sleep(900);
+const languageSwitch = await evaluate(`({
+  language: document.documentElement.lang,
+  storage: localStorage.getItem('bf-save-the-date-locale'),
+  englishSelected: document.querySelector('.language-toggle button:nth-of-type(2)').getAttribute('aria-pressed'),
+  sameAudioNode: window.__qaAudio === document.querySelector('audio'),
+  audioContinued: document.querySelector('audio').currentTime >= window.__qaAudioTime,
+  scrollPreserved: Math.abs(scrollY - window.__qaScrollY) < 2,
+  englishSoundLabel: document.querySelector('.global-sound-toggle').innerText.includes('TURN SOUND OFF')
 })`);
-
-await pressKey("ArrowRight");
-await sleep(1100);
-await screenshot("desktop-act-3-invitation.png");
-const desktopInvitation = await evaluate(`({
-  act: document.querySelector('.experience-shell').dataset.act,
-  ctaVisible: Boolean(document.querySelector('.scene-active .invitation-cta')),
-  chapterFourRemoved: !document.body.innerText.includes('CAPÍTULO IV'),
-  focusManaged: document.activeElement.matches('.experience-scene.scene-active'),
-  scrollLocked: document.documentElement.scrollHeight === document.documentElement.clientHeight
+await reload();
+const languagePersistence = await evaluate(`({
+  language: document.documentElement.lang,
+  storage: localStorage.getItem('bf-save-the-date-locale'),
+  englishSelected: document.querySelector('.language-toggle button:nth-of-type(2)').getAttribute('aria-pressed')
 })`);
-
-await pressKey("Home");
-await sleep(1000);
-const keyboardReturn = await evaluate("document.querySelector('.experience-shell').dataset.act");
-await mouseClick(".sound-toggle");
+await mouseClick(".language-toggle button:nth-of-type(1)");
+await sleep(400);
+await mouseClick(".hero-content");
+await sleep(500);
+await mouseClick(".global-sound-toggle");
 await sleep(1800);
-const audioAfterPause = await evaluate(`({
+const afterManualMute = await evaluate(`({
   paused: document.querySelector('audio').paused,
-  pressed: document.querySelector('.sound-toggle').getAttribute('aria-pressed'),
-  visualState: document.querySelector('.sound-toggle').dataset.audioState
+  pressed: document.querySelector('.global-sound-toggle').getAttribute('aria-pressed'),
+  label: document.querySelector('.global-sound-toggle').innerText.trim()
+})`);
+
+await scrollTo("#save-the-date");
+await screenshot("desktop-02-editorial.png");
+const desktopEditorial = await evaluate(`({
+  photoCount: document.querySelectorAll('.act-photo').length,
+  visiblePhotos: [...document.querySelectorAll('.act-photo')].filter((node) => getComputedStyle(node).opacity === '1').length,
+  title: document.querySelector('.save-the-date-title').innerText,
+  names: document.querySelector('.couple-names').innerText,
+  details: document.querySelector('.event-details').innerText,
+  correctVenue: document.querySelector('.event-details').innerText.toLowerCase().includes('casa caxoeiri') && document.querySelector('.event-details').innerText.toLowerCase().includes('salinas, pa'),
+  noBelemVenue: !document.querySelector('.event-details').innerText.includes('Belém'),
+  noHorizontalOverflow: document.documentElement.scrollWidth === document.documentElement.clientWidth
+})`);
+
+await scrollTo("#convite");
+await screenshot("desktop-03-invitation.png");
+const invitation = await evaluate(`({
+  requestedCopy: document.querySelector('.closing-copy').innerText.includes('Se você deseja compartilhar esse momento com a gente'),
+  ctaVisible: Boolean(document.querySelector('.invitation-cta')),
+  disclaimerVisible: document.querySelector('.closing-copy small').innerText.includes('não representa confirmação'),
+  soundStillMounted: Boolean(document.querySelector('.global-sound-toggle'))
 })`);
 
 await navigate(390, 844);
-await screenshot("mobile-390-act-1-ocean.png");
-const mobile390Media = await evaluate("new URL(document.querySelector('video').currentSrc).pathname");
-await touch(".ocean-touch-surface");
-await sleep(2300);
-await screenshot("mobile-390-act-2-photos.png");
-const mobile390Photos = await evaluate(`({
-  act: document.querySelector('.experience-shell').dataset.act,
-  documentWidth: document.documentElement.scrollWidth,
+await screenshot("mobile-01-ocean.png");
+await scrollTo("#save-the-date");
+await screenshot("mobile-02-editorial-top.png");
+await evaluate("window.scrollTo(0, document.querySelector('#save-the-date').offsetTop + document.querySelector('#save-the-date').offsetHeight - innerHeight)");
+await sleep(1300);
+await screenshot("mobile-03-editorial-bottom.png");
+await scrollTo("#convite");
+await screenshot("mobile-04-invitation.png");
+const mobile = await evaluate(`({
   viewportWidth: document.documentElement.clientWidth,
-  documentHeight: document.documentElement.scrollHeight,
-  viewportHeight: document.documentElement.clientHeight
+  documentWidth: document.documentElement.scrollWidth,
+  scrollHeight: document.documentElement.scrollHeight,
+  soundVisible: document.querySelector('.global-sound-toggle').getBoundingClientRect().bottom <= innerHeight,
+  formCtaVisible: document.querySelector('.invitation-cta').getBoundingClientRect().bottom <= innerHeight
 })`);
 
-await touch(".photo-act");
-await sleep(1100);
-await screenshot("mobile-390-act-3-invitation.png");
-await touch(".invitation-cta");
-await sleep(350);
-const dialogOpen = await evaluate("document.querySelector('.invitation-dialog').open");
-if (!dialogOpen) throw new Error("The invitation dialog did not open after the CTA touch.");
-await screenshot("mobile-390-form.png");
+await evaluate("document.querySelector('.invitation-cta').click()");
+await sleep(300);
+await screenshot("mobile-05-form.png");
+const form = await evaluate(`({
+  open: document.querySelector('.invitation-dialog').open,
+  fields: document.querySelectorAll('.address-form input, .address-form select').length,
+  internalScroll: document.querySelector('.invitation-sheet').scrollHeight > document.querySelector('.invitation-sheet').clientHeight,
+  language: document.documentElement.lang
+})`);
+await evaluate("document.querySelector('.address-form').requestSubmit()");
+await sleep(300);
+const portugueseValidation = await evaluate(`({
+  errorCount: document.querySelectorAll('.form-field.has-error').length,
+  message: document.querySelector('.form-error')?.innerText || '',
+  fullNameError: document.querySelector('#invitation-fullName-error')?.innerText || ''
+})`);
+await mouseClick(".dialog-close");
+await sleep(250);
+await mouseClick(".language-toggle button:nth-of-type(2)");
+await sleep(250);
+await mouseClick(".invitation-cta");
+await sleep(250);
+await evaluate("document.querySelector('.address-form').requestSubmit()");
+await sleep(300);
+await screenshot("mobile-06-form-en.png");
+const englishForm = await evaluate(`({
+  language: document.documentElement.lang,
+  title: document.querySelector('#invitation-title').innerText,
+  submit: document.querySelector('.submit-address').innerText.trim(),
+  disclaimer: document.querySelector('.form-disclaimer').innerText,
+  errorCount: document.querySelectorAll('.form-field.has-error').length,
+  message: document.querySelector('.form-error')?.innerText || '',
+  fullNameError: document.querySelector('#invitation-fullName-error')?.innerText || '',
+  noHorizontalOverflow: document.querySelector('.invitation-sheet').scrollWidth <= document.querySelector('.invitation-sheet').clientWidth
+})`);
+const [ptApi, enApi] = await Promise.all([
+  fetch(`${baseUrl}/api/invitations`, { method:"POST", headers:{ "Content-Type":"application/json", "Accept-Language":"pt-BR" }, body:JSON.stringify({}) }).then((response) => response.json()),
+  fetch(`${baseUrl}/api/invitations`, { method:"POST", headers:{ "Content-Type":"application/json", "Accept-Language":"en" }, body:JSON.stringify({}) }).then((response) => response.json()),
+]);
+const apiLocalization = {
+  ptMessage: ptApi.message,
+  ptField: ptApi.fields?.fullName,
+  enMessage: enApi.message,
+  enField: enApi.fields?.fullName,
+};
+await mouseClick(".dialog-close");
 
-const clientValidation = await evaluate(`(async () => {
-  document.querySelector('.submit-address').click();
-  await new Promise((resolve) => setTimeout(resolve, 150));
-  return {
-    errors: document.querySelectorAll('.form-field.has-error').length,
-    focusedField: document.activeElement?.getAttribute('name') || '',
-    message: document.querySelector('.form-error')?.textContent.trim() || '',
-    requestSucceeded: Boolean(document.querySelector('.form-success')),
-    internalScroll: document.querySelector('.invitation-sheet').scrollHeight > document.querySelector('.invitation-sheet').clientHeight,
-    pageStillLocked: document.documentElement.scrollHeight === document.documentElement.clientHeight
-  };
-})()`);
-
-const cepResult = await evaluate(`(async () => {
-  const set = (name, value) => {
-    const field = document.querySelector('[name="' + name + '"]');
-    const setter = Object.getOwnPropertyDescriptor(field instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype, 'value').set;
-    setter.call(field, value);
-    field.dispatchEvent(new Event(field instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true }));
-  };
-  set('cep', '01310-100');
-  const cep = document.querySelector('[name="cep"]');
-  cep.focus();
-  cep.dispatchEvent(new FocusEvent('focusout', { bubbles: true }));
-  await new Promise((resolve) => setTimeout(resolve, 3000));
-  return {
-    street: document.querySelector('[name="street"]').value,
-    city: document.querySelector('[name="city"]').value,
-    feedback: document.querySelector('.cep-feedback').textContent.trim()
-  };
-})()`);
-
-const submitResult = await evaluate(`(async () => {
-  const set = (name, value) => {
-    const field = document.querySelector('[name="' + name + '"]');
-    const setter = Object.getOwnPropertyDescriptor(field instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype, 'value').set;
-    setter.call(field, value);
-    field.dispatchEvent(new Event(field instanceof HTMLSelectElement ? 'change' : 'input', { bubbles: true }));
-  };
-  set('fullName', 'Convidado Visual de Teste');
-  set('street', document.querySelector('[name="street"]').value || 'Avenida Paulista');
-  set('number', '1000');
-  set('neighborhood', document.querySelector('[name="neighborhood"]').value || 'Bela Vista');
-  set('city', document.querySelector('[name="city"]').value || 'São Paulo');
-  set('state', document.querySelector('[name="state"]').value || 'SP');
-  document.querySelector('.submit-address').click();
-  await new Promise((resolve) => setTimeout(resolve, 2500));
-  return {
-    success: Boolean(document.querySelector('.form-success')),
-    text: document.querySelector('.form-success')?.innerText || document.querySelector('.form-error')?.innerText || ''
-  };
-})()`);
-await screenshot("mobile-390-success.png");
-
-await navigate(360, 800);
-await touch(".ocean-touch-surface");
-await sleep(2300);
-await screenshot("mobile-360-act-2-photos.png");
-await pressKey("ArrowRight");
-await sleep(1100);
-await screenshot("mobile-360-act-3-invitation.png");
-const mobile360 = await evaluate(`({
-  act: document.querySelector('.experience-shell').dataset.act,
-  documentWidth: document.documentElement.scrollWidth,
+await navigate(820, 1180);
+await screenshot("tablet-01-ocean.png");
+await scrollTo("#save-the-date");
+await screenshot("tablet-02-editorial.png");
+const tablet = await evaluate(`({
   viewportWidth: document.documentElement.clientWidth,
-  documentHeight: document.documentElement.scrollHeight,
-  viewportHeight: document.documentElement.clientHeight,
-  ctaInsideViewport: (() => {
-    const rect = document.querySelector('.scene-active .invitation-cta').getBoundingClientRect();
-    return rect.top >= 0 && rect.bottom <= innerHeight;
-  })()
+  documentWidth: document.documentElement.scrollWidth,
+  correctVenue: document.querySelector('.event-details').innerText.toLowerCase().includes('casa caxoeiri'),
+  selectedLanguage: document.documentElement.lang
 })`);
 
 await navigate(390, 844, true);
-const reducedMotionBefore = await evaluate(`({
-  videos: document.querySelectorAll('video').length,
-  act: document.querySelector('.experience-shell').dataset.act
+await scrollTo("#save-the-date");
+const reducedMotion = await evaluate(`({
+  visiblePhotos: [...document.querySelectorAll('.act-photo')].filter((node) => getComputedStyle(node).opacity === '1').length,
+  transitionDuration: getComputedStyle(document.querySelector('.act-photo')).transitionDuration
 })`);
-await touch(".ocean-touch-surface");
-await sleep(100);
-const reducedMotionAfter = await evaluate("document.querySelector('.experience-shell').dataset.act");
 
-console.log(JSON.stringify({
-  desktop: {
-    beforeInteraction,
-    stillWaiting,
-    audioBefore,
-    photos: desktopPhotos,
-    invitation: desktopInvitation,
-    keyboardReturn,
-    audioAfterPause,
-  },
-  mobile390: {
-    videoSource: mobile390Media,
-    photos: mobile390Photos,
-    clientValidation,
-    cepResult,
-    submitResult,
-  },
-  mobile360,
-  reducedMotion: {
-    before: reducedMotionBefore,
-    afterInteraction: reducedMotionAfter,
-  },
-}, null, 2));
+const report = { initial, afterFirstInteraction, languageSwitch, languagePersistence, afterManualMute, desktopEditorial, invitation, mobile, form, portugueseValidation, englishForm, apiLocalization, tablet, reducedMotion };
+await writeFile(path.join(outputDir, "report.json"), JSON.stringify(report, null, 2));
+console.log(JSON.stringify(report, null, 2));
 socket.close();

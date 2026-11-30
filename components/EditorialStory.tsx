@@ -1,106 +1,130 @@
 "use client";
 
 import Image from "next/image";
-import { useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { InvitationDialog } from "@/components/InvitationDialog";
-import { WEDDING_DATE } from "@/lib/event";
+import { useI18n } from "@/components/I18nProvider";
+import { EVENT, WEDDING_DATE } from "@/lib/event";
 
-export type ScenePhase = "before" | "active" | "after";
+function useScrollReveal() {
+  const sectionRef = useRef<HTMLElement>(null);
 
-type PhotoActProps = {
-  phase: ScenePhase;
-  onAdvance: () => void;
-};
+  useEffect(() => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const items = Array.from(section.querySelectorAll<HTMLElement>("[data-scroll-reveal]"));
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (entry.isIntersecting) {
+          (entry.target as HTMLElement).classList.add("is-visible");
+          observer.unobserve(entry.target);
+        }
+      }
+    }, { rootMargin: "0px 0px -10%", threshold: 0.16 });
+    items.forEach((item) => observer.observe(item));
+    return () => observer.disconnect();
+  }, []);
 
-export function EditorialStory({ phase, onAdvance }: PhotoActProps) {
-  const continueFromComposition = (event: MouseEvent<HTMLElement>) => {
-    if ((event.target as HTMLElement).closest("button")) return;
-    onAdvance();
-  };
+  return sectionRef;
+}
+
+export function EditorialStory() {
+  const sectionRef = useScrollReveal();
+  const { t } = useI18n();
 
   return (
     <section
-      className={`experience-scene photo-act scene-${phase}`}
-      aria-hidden={phase !== "active"}
-      aria-label="Retratos de Bárbara e Felipe"
-      tabIndex={-1}
-      onClick={continueFromComposition}
+      className="experience-scene photo-act"
+      id="save-the-date"
+      ref={sectionRef}
+      aria-label={t.event.sectionLabel}
     >
       <div className="photo-wash" aria-hidden="true" />
-      <header className="photo-copy">
-        <p>ENTRE O VENTO E O MAR</p>
-        <h2>escolhemos<br /><em>um ao outro.</em></h2>
+
+      <header className="photo-copy" data-scroll-reveal>
+        <p className="couple-names">{EVENT.names}</p>
+        <h2 className="save-the-date-title">SAVE THE<br /><em>DATE</em></h2>
+        <div className="event-details">
+          <span>{t.event.date}</span>
+          <span className="venue-details"><strong>{EVENT.venueName}</strong><small>{EVENT.venueLocation}</small></span>
+        </div>
       </header>
 
-      <figure className="act-photo act-photo-main">
+      <figure className="act-photo act-photo-main" data-scroll-reveal>
         <Image
-          src="/photos/img_6360.webp"
-          alt="Bárbara e Felipe se olhando no veleiro"
+          src="/photos/046.webp"
+          alt={t.photos.sunset}
           fill
-          sizes="(max-width: 767px) 74vw, 36vw"
+          sizes="(max-width: 767px) 76vw, 38vw"
           quality={90}
         />
       </figure>
-      <figure className="act-photo act-photo-detail">
+      <figure className="act-photo act-photo-sail" data-scroll-reveal>
         <Image
-          src="/photos/007.webp"
-          alt="As mãos de Bárbara e Felipe entrelaçadas"
+          src="/photos/img_6354.webp"
+          alt={t.photos.sail}
           fill
-          sizes="(max-width: 767px) 38vw, 25vw"
+          sizes="(max-width: 767px) 37vw, 20vw"
           quality={88}
         />
       </figure>
-      <figure className="act-photo act-photo-sunset">
+      <figure className="act-photo act-photo-kiss" data-scroll-reveal>
         <Image
-          src="/photos/044.webp"
-          alt="Bárbara e Felipe no veleiro ao pôr do sol"
+          src="/photos/img_6355.webp"
+          alt={t.photos.kiss}
           fill
-          sizes="(max-width: 767px) 45vw, 26vw"
-          quality={90}
+          sizes="(max-width: 767px) 43vw, 22vw"
+          quality={88}
+        />
+      </figure>
+      <figure className="act-photo act-photo-look" data-scroll-reveal>
+        <Image
+          src="/photos/img_6360.webp"
+          alt={t.photos.look}
+          fill
+          sizes="(max-width: 767px) 34vw, 18vw"
+          quality={88}
+        />
+      </figure>
+      <figure className="act-photo act-photo-water" data-scroll-reveal>
+        <Image
+          src="/photos/033.webp"
+          alt={t.photos.water}
+          fill
+          sizes="(max-width: 767px) 36vw, 18vw"
+          quality={88}
         />
       </figure>
 
-      <button className="scene-continue" type="button" onClick={onAdvance}>
-        <span>Ver o convite</span><span className="button-rule" aria-hidden="true" />
-      </button>
-      <p className="composition-hint" aria-hidden="true">TOQUE NA COMPOSIÇÃO PARA CONTINUAR</p>
+      <p className="editorial-quote" data-scroll-reveal>{t.event.quoteLine1}<br /><em>{t.event.quoteLine2}</em></p>
     </section>
   );
 }
 
-type InvitationActProps = {
-  phase: ScenePhase;
-  onRestart: () => void;
-};
-
-export function InvitationAct({ phase, onRestart }: InvitationActProps) {
+export function InvitationAct() {
   const [formOpen, setFormOpen] = useState(false);
+  const { t } = useI18n();
 
   return (
-    <section
-      className={`experience-scene closing-chapter scene-${phase}`}
-      aria-hidden={phase !== "active"}
-      id="convite"
-      tabIndex={-1}
-    >
+    <section className="experience-scene closing-chapter" id="convite">
       <Image
         src="/photos/img_6359.webp"
-        alt="Felipe beija Bárbara no veleiro durante o pôr do sol"
+        alt={t.photos.closing}
         fill
         sizes="100vw"
         quality={90}
       />
       <div className="closing-grade" aria-hidden="true" />
       <div className="closing-copy">
-        <h2>Queremos você<br /><em>perto de nós.</em></h2>
+        <h2>{t.closing.titleLine1}<br /><em>{t.closing.titleLine2}</em></h2>
         <p className="closing-date">{WEDDING_DATE.numericLabel}</p>
-        <p>Deixe seu endereço para receber o convite deste novo capítulo.</p>
+        <p>{t.closing.invitationCopy}</p>
         <button className="invitation-cta" type="button" onClick={() => setFormOpen(true)}>
-          <span>Quero receber meu convite</span><span className="button-rule" aria-hidden="true" />
+          <span>{t.closing.cta}</span><span className="button-rule" aria-hidden="true" />
         </button>
-        <small>O formulário não representa confirmação de presença.</small>
+        <small>{t.closing.disclaimer}</small>
       </div>
-      <button className="back-to-top" type="button" onClick={onRestart}>VOLTAR AO INÍCIO</button>
+      <a className="back-to-top" href="#inicio">{t.closing.backToStart}</a>
       <InvitationDialog open={formOpen} onClose={() => setFormOpen(false)} />
     </section>
   );

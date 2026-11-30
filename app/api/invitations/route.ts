@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { validateInvitationAddress } from "@/lib/invitation";
 import { hashClientAddress, saveInvitationWithRateLimit } from "@/lib/invitations-repository";
+import { getTranslations, localeFromLanguageHeader } from "@/lib/i18n";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -29,38 +30,40 @@ function isAllowedOrigin(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const locale = localeFromLanguageHeader(request.headers.get("accept-language"));
+  const messages = getTranslations(locale).api;
   const contentLength = Number(request.headers.get("content-length") || 0);
-  if (contentLength > MAX_REQUEST_BYTES) return errorResponse("Requisição muito grande.", 413);
+  if (contentLength > MAX_REQUEST_BYTES) return errorResponse(messages.tooLarge, 413);
   if (!request.headers.get("content-type")?.includes("application/json")) {
-    return errorResponse("Formato de envio inválido.", 415);
+    return errorResponse(messages.invalidFormat, 415);
   }
   if (!isAllowedOrigin(request)) {
-    return errorResponse("Origem de envio inválida.", 403);
+    return errorResponse(messages.invalidOrigin, 403);
   }
 
   let payload: Record<string, unknown>;
   try {
     const body = await request.text();
     if (new TextEncoder().encode(body).byteLength > MAX_REQUEST_BYTES) {
-      return errorResponse("Requisição muito grande.", 413);
+      return errorResponse(messages.tooLarge, 413);
     }
     const parsed: unknown = JSON.parse(body);
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
-      return errorResponse("Formato de envio inválido.", 400);
+      return errorResponse(messages.invalidFormat, 400);
     }
     payload = parsed as Record<string, unknown>;
   } catch {
-    return errorResponse("Não foi possível ler os dados enviados.", 400);
+    return errorResponse(messages.unreadable, 400);
   }
 
   // Campo-isca: pessoas nunca o veem, robôs costumam preenchê-lo.
   if (typeof payload.company === "string" && payload.company.trim()) {
-    return errorResponse("Não foi possível concluir o envio.", 400);
+    return errorResponse(messages.couldNotSubmit, 400);
   }
 
-  const validation = validateInvitationAddress(payload);
+  const validation = validateInvitationAddress(payload, locale);
   if (!validation.success) {
-    return errorResponse("Revise os campos destacados.", 422, validation.errors);
+    return errorResponse(messages.reviewFields, 422, validation.errors);
   }
 
   const forwardedFor = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
@@ -76,11 +79,11 @@ export async function POST(request: NextRequest) {
       MAX_SUBMISSIONS_PER_HOUR,
     );
     if (!saved) {
-      return errorResponse("Muitas tentativas. Aguarde um pouco antes de enviar novamente.", 429);
+      return errorResponse(messages.rateLimit, 429);
     }
     return NextResponse.json({ ok: true }, { status: 201 });
   } catch (error) {
     console.error("Invitation persistence failed", error);
-    return errorResponse("Não foi possível guardar seu endereço agora. Tente novamente em instantes.", 500);
+    return errorResponse(messages.persistence, 500);
   }
 }

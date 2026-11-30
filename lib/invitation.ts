@@ -1,3 +1,5 @@
+import { getTranslations, type Locale } from "@/lib/i18n";
+
 export const BRAZILIAN_STATES = [
   "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS",
   "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC",
@@ -35,7 +37,8 @@ function cleanText(value: unknown, maxLength: number) {
   return value.replace(/\s+/g, " ").trim().slice(0, maxLength);
 }
 
-export function validateInvitationAddress(input: unknown): InvitationValidation {
+export function validateInvitationAddress(input: unknown, locale: Locale = "pt-BR"): InvitationValidation {
+  const messages = getTranslations(locale).validation;
   const source = typeof input === "object" && input !== null ? input as Record<string, unknown> : {};
   const data: InvitationAddress = {
     fullName: cleanText(source.fullName, LIMITS.fullName),
@@ -49,13 +52,13 @@ export function validateInvitationAddress(input: unknown): InvitationValidation 
   };
   const errors: Partial<Record<keyof InvitationAddress, string>> = {};
 
-  if (data.fullName.length < 3 || !data.fullName.includes(" ")) errors.fullName = "Informe o nome completo.";
-  if (!/^\d{8}$/.test(data.cep)) errors.cep = "Informe um CEP válido com 8 números.";
-  if (data.street.length < 2) errors.street = "Informe a rua ou avenida.";
-  if (!data.number) errors.number = "Informe o número.";
-  if (data.neighborhood.length < 2) errors.neighborhood = "Informe o bairro.";
-  if (data.city.length < 2) errors.city = "Informe a cidade.";
-  if (!BRAZILIAN_STATES.includes(data.state as (typeof BRAZILIAN_STATES)[number])) errors.state = "Selecione o estado.";
+  if (data.fullName.length < 3 || !data.fullName.includes(" ")) errors.fullName = messages.fullName;
+  if (!/^\d{8}$/.test(data.cep)) errors.cep = messages.cep;
+  if (data.street.length < 2) errors.street = messages.street;
+  if (!data.number) errors.number = messages.number;
+  if (data.neighborhood.length < 2) errors.neighborhood = messages.neighborhood;
+  if (data.city.length < 2) errors.city = messages.city;
+  if (!BRAZILIAN_STATES.includes(data.state as (typeof BRAZILIAN_STATES)[number])) errors.state = messages.state;
 
   return Object.keys(errors).length > 0 ? { success: false, errors } : { success: true, data };
 }

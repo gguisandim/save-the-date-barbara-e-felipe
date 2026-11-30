@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
+import { useI18n } from "@/components/I18nProvider";
 import { WEDDING_DATE } from "@/lib/event";
 import {
   BRAZILIAN_STATES,
@@ -28,6 +29,7 @@ function formatCep(value: string) {
 }
 
 export function InvitationDialog({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { locale, t } = useI18n();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const [form, setForm] = useState(INITIAL_FORM);
   const [status, setStatus] = useState<FormStatus>("idle");
@@ -48,6 +50,15 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = previousOverflow; };
   }, [open]);
+
+  useEffect(() => {
+    if (status !== "error" || Object.keys(errors).length === 0) return;
+    const validation = validateInvitationAddress({ ...form, cep: form.cep.replace(/\D/g, "") }, locale);
+    if (!validation.success) setErrors(validation.errors);
+    setMessage(t.form.reviewFields);
+    // The locale change is the only trigger: typed values must remain untouched.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [locale]);
 
   const update = (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const key = event.target.name as keyof InvitationAddress;
@@ -92,12 +103,12 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
     const validation = validateInvitationAddress({
       ...form,
       cep: form.cep.replace(/\D/g, ""),
-    });
+    }, locale);
 
     if (!validation.success) {
       setErrors(validation.errors);
       setStatus("error");
-      setMessage("Revise os campos destacados antes de continuar.");
+      setMessage(t.form.reviewFields);
       const firstInvalidField = Object.keys(validation.errors)[0];
       formElement.querySelector<HTMLElement>(`[name="${firstInvalidField}"]`)?.focus();
       return;
@@ -108,19 +119,19 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
     try {
       const response = await fetch("/api/invitations", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "Accept-Language": locale },
         body: JSON.stringify({ ...validation.data, company }),
       });
       const result = await response.json();
       if (!response.ok || !result.ok) {
         setErrors(result.fields || {});
-        throw new Error(result.message || "Não foi possível enviar.");
+        throw new Error(result.message || t.form.genericError);
       }
       setStatus("success");
       setForm(INITIAL_FORM);
     } catch (error) {
       setStatus("error");
-      setMessage(error instanceof Error ? error.message : "Não foi possível enviar seu endereço.");
+      setMessage(error instanceof Error ? error.message : t.form.genericError);
     }
   };
 
@@ -142,45 +153,45 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
       onClick={(event) => { if (event.target === dialogRef.current) close(); }}
     >
       <div className="invitation-sheet">
-        <button className="dialog-close" type="button" onClick={close} aria-label="Fechar formulário">×</button>
+        <button className="dialog-close" type="button" onClick={close} aria-label={t.form.close}>×</button>
         {status === "success" ? (
           <div className="form-success" role="status">
             <span className="success-mark" aria-hidden="true">BF</span>
-            <p className="form-kicker">ENDEREÇO RECEBIDO</p>
-            <h2>Recebemos seu endereço.</h2>
-            <p>Em breve, nosso convite chegará até você!</p>
-            <button className="text-button" type="button" onClick={close}>Voltar à nossa história</button>
+            <p className="form-kicker">{t.form.successKicker}</p>
+            <h2>{t.form.successTitle}</h2>
+            <p>{t.form.successMessage}</p>
+            <button className="text-button" type="button" onClick={close}>{t.form.successBack}</button>
           </div>
         ) : (
           <>
             <header className="form-header">
               <p className="form-kicker">BÁRBARA &amp; FELIPE · {WEDDING_DATE.numericLabel}</p>
-              <h2 id="invitation-title">Nosso convite<br /><em>está a caminho.</em></h2>
-              <p>Queremos que o nosso convite chegue até você. Preencha seus dados abaixo.</p>
+              <h2 id="invitation-title">{t.form.titleLine1}<br /><em>{t.form.titleLine2}</em></h2>
+              <p>{t.form.description}</p>
             </header>
             <form className="address-form" onSubmit={submit} noValidate>
               <div className="honeypot" aria-hidden="true">
                 <label>Empresa<input name="company" tabIndex={-1} autoComplete="off" /></label>
               </div>
-              <Field label="Nome completo do destinatário" name="fullName" value={form.fullName} error={errors.fullName} onChange={update} autoComplete="name" />
+              <Field label={t.form.fullName} placeholder={t.form.fullNamePlaceholder} name="fullName" value={form.fullName} error={errors.fullName} onChange={update} autoComplete="name" />
               <div className="form-grid form-grid-cep">
-                <Field label="CEP" name="cep" value={form.cep} error={errors.cep} onChange={update} onBlur={lookupCep} inputMode="numeric" autoComplete="postal-code" />
+                <Field label={t.form.postalCode} placeholder={t.form.postalCodePlaceholder} name="cep" value={form.cep} error={errors.cep} onChange={update} onBlur={lookupCep} inputMode="numeric" autoComplete="postal-code" />
                 <p className={`cep-feedback cep-${cepStatus}`} aria-live="polite">
-                  {cepStatus === "loading" && "Buscando endereço…"}
-                  {cepStatus === "found" && "Endereço encontrado. Você pode editá-lo."}
-                  {cepStatus === "error" && "Não encontramos o CEP. Preencha o endereço manualmente."}
+                  {cepStatus === "loading" && t.form.searchingAddress}
+                  {cepStatus === "found" && t.form.addressFound}
+                  {cepStatus === "error" && t.form.addressNotFound}
                 </p>
               </div>
               <div className="form-grid form-grid-street">
-                <Field label="Rua ou avenida" name="street" value={form.street} error={errors.street} onChange={update} autoComplete="address-line1" />
-                <Field label="Número" name="number" value={form.number} error={errors.number} onChange={update} autoComplete="address-line2" />
+                <Field label={t.form.street} placeholder={t.form.streetPlaceholder} name="street" value={form.street} error={errors.street} onChange={update} autoComplete="address-line1" />
+                <Field label={t.form.number} placeholder={t.form.numberPlaceholder} name="number" value={form.number} error={errors.number} onChange={update} autoComplete="address-line2" />
               </div>
-              <Field label="Complemento (opcional)" name="complement" value={form.complement} error={errors.complement} onChange={update} autoComplete="address-line3" required={false} />
+              <Field label={t.form.complement} placeholder={t.form.complementPlaceholder} name="complement" value={form.complement} error={errors.complement} onChange={update} autoComplete="address-line3" required={false} />
               <div className="form-grid form-grid-place">
-                <Field label="Bairro" name="neighborhood" value={form.neighborhood} error={errors.neighborhood} onChange={update} />
-                <Field label="Cidade" name="city" value={form.city} error={errors.city} onChange={update} autoComplete="address-level2" />
+                <Field label={t.form.neighborhood} placeholder={t.form.neighborhoodPlaceholder} name="neighborhood" value={form.neighborhood} error={errors.neighborhood} onChange={update} />
+                <Field label={t.form.city} placeholder={t.form.cityPlaceholder} name="city" value={form.city} error={errors.city} onChange={update} autoComplete="address-level2" />
                 <label className={`form-field ${errors.state ? "has-error" : ""}`}>
-                  <span>Estado</span>
+                  <span>{t.form.state}</span>
                   <select
                     id="invitation-state"
                     name="state"
@@ -191,7 +202,7 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
                     aria-invalid={Boolean(errors.state)}
                     aria-describedby={errors.state ? "invitation-state-error" : undefined}
                   >
-                    <option value="">UF</option>
+                    <option value="">{t.form.statePlaceholder}</option>
                     {BRAZILIAN_STATES.map((state) => <option key={state} value={state}>{state}</option>)}
                   </select>
                   {errors.state && <small id="invitation-state-error">{errors.state}</small>}
@@ -199,10 +210,10 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
               </div>
               {status === "error" && <p className="form-error" role="alert">{message}</p>}
               <button className="submit-address" type="submit" disabled={status === "submitting"} aria-busy={status === "submitting"}>
-                <span>{status === "submitting" ? "Guardando seu endereço…" : "Enviar meu endereço"}</span>
+                <span>{status === "submitting" ? t.form.submitting : t.form.submit}</span>
                 <span className="button-rule" aria-hidden="true" />
               </button>
-              <p className="form-disclaimer">Este formulário é somente para o envio do convite e não representa confirmação de presença.</p>
+              <p className="form-disclaimer">{t.form.disclaimer}</p>
             </form>
           </>
         )}
@@ -213,6 +224,7 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
 
 type FieldProps = {
   label: string;
+  placeholder?: string;
   name: keyof InvitationAddress;
   value: string;
   error?: string;
@@ -223,7 +235,7 @@ type FieldProps = {
   onBlur?: () => void;
 };
 
-function Field({ label, name, value, error, required = true, ...inputProps }: FieldProps) {
+function Field({ label, name, value, error, required = true, placeholder, ...inputProps }: FieldProps) {
   const fieldId = `invitation-${name}`;
   const errorId = `${fieldId}-error`;
   return (
@@ -233,6 +245,7 @@ function Field({ label, name, value, error, required = true, ...inputProps }: Fi
         id={fieldId}
         name={name}
         value={value}
+        placeholder={placeholder}
         required={required}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? errorId : undefined}

@@ -200,8 +200,8 @@ button:focus-visible,a:focus-visible { outline:2px solid #ffe8bf; outline-offset
 /* Address form */
 .invitation-dialog { width:100%; max-width:none; height:100%; max-height:none; margin:0; padding:0; border:0; background:transparent; color:#173139; color-scheme:light; }
 .invitation-dialog::backdrop { background:rgba(5,22,27,.76); backdrop-filter:blur(8px); -webkit-backdrop-filter:blur(8px); }
-.invitation-sheet { position:relative; width:100%; height:100%; min-height:100%; max-height:100%; padding:72px 24px 52px; overflow-y:auto; overscroll-behavior:contain; background:#f5eee3; }
-.invitation-sheet::before { content:"BF"; position:absolute; top:-.18em; right:-.04em; color:rgba(23,49,57,.035); font:300 55vw/1 'Cormorant Garamond',Georgia,serif; pointer-events:none; }
+.invitation-sheet { position:relative; width:100%; height:100%; min-height:100%; max-height:100%; padding:72px 24px 52px; overflow-x:hidden; overflow-y:auto; overscroll-behavior:contain; background:#f5eee3; }
+.invitation-sheet::before { content:"BF"; position:absolute; top:-.18em; right:0; color:rgba(23,49,57,.035); font:300 55vw/1 'Cormorant Garamond',Georgia,serif; pointer-events:none; }
 .dialog-close { position:fixed; z-index:3; top:18px; right:18px; width:44px; height:44px; border:1px solid rgba(23,49,57,.28); border-radius:50%; background:rgba(245,238,227,.86); color:#173139; cursor:pointer; font:300 29px/1 'Cormorant Garamond',Georgia,serif; backdrop-filter:blur(8px); }
 .form-header,.address-form,.form-success { position:relative; z-index:1; max-width:760px; margin:0 auto; }
 .form-kicker { margin:0; font-size:9px!important; font-weight:500!important; letter-spacing:.25em!important; line-height:1.6!important; color:#6c716c!important; }
@@ -360,7 +360,8 @@ html,body { width:100%; height:100%; overflow:hidden; overscroll-behavior:none; 
   .photo-copy { top:8.5vh; left:24px; right:30px; max-width:none; }
   .photo-copy p { margin-bottom:14px; font-size:9px; letter-spacing:.24em; }
   .photo-copy h2 { font-size:clamp(45px,13vw,62px); line-height:.9; }
-  .act-photo-main { top:25vh; left:20vw; width:72vw; height:54vh; }
+  .act-photo-main { top:25vh; right:7vw; left:auto; width:min(74vw,38vh); height:auto; aspect-ratio:2/3; }
+  .act-photo-main img { object-position:50% 50%; }
   .act-photo-detail { top:51vh; bottom:auto; left:4vw; width:39vw; height:24vh; border-width:6px; }
   .act-photo-sunset { right:4vw; bottom:10vh; width:45vw; height:27vh; border-width:6px; }
   .scene-continue { top:auto; left:24px; bottom:20px; min-width:190px; min-height:48px; padding:0 14px; font-size:10px; }
@@ -392,6 +393,134 @@ html,body { width:100%; height:100%; overflow:hidden; overscroll-behavior:none; 
   .closing-chapter .back-to-top { bottom:14px; }
 }
 
+@media (max-width:767px) and (max-height:680px) {
+  .act-photo-main { top:19vh; right:7vw; left:auto; width:min(66vw,34vh); height:auto; aspect-ratio:2/3; }
+  .scene-continue { top:auto; bottom:14px; }
+}
+
 @media (prefers-reduced-motion:reduce) {
   .experience-scene,.photo-copy,.act-photo,.act-photo img,.scene-continue,.composition-hint { transition:none!important; }
+}
+
+/* Natural three-section scroll flow */
+html,body { width:100%; height:auto; min-height:100%; overflow-x:hidden; overflow-y:auto; overscroll-behavior-y:auto; }
+body { background:#0d262f; }
+.experience-shell { position:relative; width:100%; height:auto; min-height:100%; overflow:visible; background:#0d262f; }
+.experience-scene { position:relative!important; inset:auto; width:100%; height:auto; min-height:100svh!important; overflow:hidden; opacity:1; visibility:visible; pointer-events:auto; transform:none; transition:none; }
+
+.hero { height:100svh; min-height:630px!important; }
+.ocean-touch-surface { position:absolute; z-index:3; inset:76px 0 70px; width:100%; cursor:default; touch-action:pan-y; }
+.masthead { pointer-events:none; }
+.brand-mark { pointer-events:auto; }
+.hero-bottom { z-index:5; }
+.scroll-cue { display:flex; align-items:center; gap:12px; font-size:9px; white-space:nowrap; letter-spacing:.15em; opacity:.86; }
+.sailboat-signature { position:absolute; z-index:4; top:clamp(76px,9vh,104px); left:clamp(20px,4.2vw,68px); width:clamp(112px,10vw,160px); opacity:.58; pointer-events:none; mix-blend-mode:multiply; }
+.sailboat-signature img { display:block; width:100%; height:auto; }
+
+.global-sound-toggle { position:fixed; z-index:60; right:clamp(16px,2.5vw,38px); bottom:calc(18px + env(safe-area-inset-bottom,0px)); min-height:50px; padding:0 17px; font-size:12px; background:rgba(15,39,46,.56); box-shadow:0 12px 35px rgba(5,18,22,.2); }
+.language-toggle { position:fixed; z-index:61; top:calc(18px + env(safe-area-inset-top,0px)); right:clamp(16px,2.5vw,38px); display:flex; align-items:center; gap:7px; min-height:36px; padding:0 13px; border:1px solid rgba(255,247,235,.42); border-radius:24px; background:rgba(15,39,46,.42); color:rgba(255,247,235,.58); box-shadow:0 10px 30px rgba(5,18,22,.14); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); font-size:9px; letter-spacing:.18em; }
+.language-toggle button { position:relative; min-width:25px; min-height:34px; padding:0; border:0; background:transparent; color:inherit; font:inherit; cursor:pointer; transition:color .25s ease,opacity .25s ease; }
+.language-toggle button::after { content:""; position:absolute; left:4px; right:6px; bottom:5px; height:1px; background:#f4d3ac; opacity:0; transform:scaleX(.3); transition:opacity .25s ease,transform .25s ease; }
+.language-toggle button.is-active { color:#fff8ed; }
+.language-toggle button.is-active::after { opacity:.9; transform:scaleX(1); }
+.language-toggle button:focus-visible { outline:1px solid #fff8ed; outline-offset:2px; border-radius:10px; }
+
+.hero-identity { top:25%; height:27%; }
+.hero-month { top:57%; }
+.hero-countdown { top:66%; }
+.hero-names { top:85%; }
+
+/* The second chapter is a single editorial spread with staggered reveals. */
+.photo-act { min-height:max(1120px,122svh)!important; color:#173139; cursor:default; background:#f1e9dc; }
+.photo-copy { top:8.5%; left:6.5vw; max-width:29vw; opacity:0; transform:translate3d(0,32px,0); }
+.photo-copy p { margin-bottom:18px; font-size:12px; letter-spacing:.28em; }
+.photo-copy h2 { font-size:clamp(54px,5.1vw,82px); line-height:.87; }
+.photo-copy h2 em { color:#8f6148; }
+.photo-copy .couple-names { margin-bottom:14px; color:#6c5344; font:italic 300 clamp(20px,1.8vw,28px)/1.1 'Cormorant Garamond',Georgia,serif; letter-spacing:.02em; text-transform:none; }
+.save-the-date-title { letter-spacing:-.045em; }
+.event-details { display:flex; flex-direction:column; gap:8px; margin-top:28px; padding-top:20px; border-top:1px solid rgba(23,49,57,.25); font-size:14px; font-weight:400; line-height:1.45; letter-spacing:.13em; text-transform:uppercase; }
+.event-details span:last-child { color:#8f6148; }
+.venue-details { display:flex; flex-direction:column; gap:2px; }
+.venue-details strong { font:500 inherit; }
+.venue-details small { color:#173139; font-size:.8em; letter-spacing:.18em; }
+
+.act-photo { opacity:0; clip-path:inset(8% 0 8% 0); transform:translate3d(0,46px,0); transition:opacity 1.05s ease,transform 1.35s cubic-bezier(.2,.8,.2,1),clip-path 1.35s cubic-bezier(.2,.8,.2,1); }
+.act-photo img { transform:scale(1.045); transition:transform 1.8s cubic-bezier(.2,.8,.2,1); }
+.act-photo-main { z-index:2; top:6%; left:34vw; width:36vw; height:85%; }
+.act-photo-main img { object-position:50% 47%; }
+.act-photo-sail { z-index:3; top:8%; right:4.5vw; width:21vw; height:43%; border:10px solid #f1e9dc; transition-delay:.12s; }
+.act-photo-sail img { object-position:50% 71%; }
+.act-photo-kiss { z-index:5; right:3.5vw; bottom:6%; width:24vw; height:34%; border:10px solid #f1e9dc; transition-delay:.22s; }
+.act-photo-kiss img { object-position:50% 55%; }
+.act-photo-look { z-index:4; left:5.5vw; bottom:7%; width:18vw; height:32%; border:10px solid #f1e9dc; transition-delay:.32s; }
+.act-photo-look img { object-position:50% 58%; }
+.act-photo-water { z-index:6; left:22vw; top:55%; width:15vw; height:28%; border:10px solid #f1e9dc; transform:translate3d(-12px,46px,0) rotate(-1.5deg); transition-delay:.42s; }
+.act-photo-water img { object-position:50% 46%; }
+.editorial-quote { position:absolute; z-index:8; left:6.5vw; top:42%; margin:0; max-width:340px; font:italic 300 clamp(25px,2vw,34px)/1.35 'Cormorant Garamond',Georgia,serif; color:#6c5344; opacity:0; transform:translate3d(0,30px,0); }
+.editorial-quote em { color:#8f6148; }
+
+[data-scroll-reveal] { transition-property:opacity,transform,clip-path; }
+[data-scroll-reveal].is-visible { opacity:1; transform:translate3d(0,0,0) rotate(0); clip-path:inset(0); }
+[data-scroll-reveal].is-visible img { transform:scale(1); }
+
+.closing-chapter { height:auto; min-height:100svh!important; }
+.closing-copy { z-index:2; }
+.closing-copy>p:not(.chapter-label) { font-size:16px; }
+.closing-chapter .back-to-top { z-index:3; }
+
+@media (max-width:767px) {
+  .hero { min-height:600px!important; }
+  .ocean-touch-surface { inset:72px 0 66px; }
+  .sailboat-signature { top:66px; left:12px; width:104px; opacity:.7; }
+  .global-sound-toggle { right:12px; bottom:calc(12px + env(safe-area-inset-bottom,0px)); min-height:48px; padding:0 14px; font-size:11px; }
+  .global-sound-toggle svg { width:19px; height:19px; }
+  .language-toggle { top:calc(12px + env(safe-area-inset-top,0px)); right:12px; min-height:34px; padding:0 11px; font-size:8px; }
+  .hero-identity { top:24%; height:27%; }
+  .hero-month { top:56.5%; }
+  .hero-countdown { top:65.5%; }
+  .hero-names { top:84.5%; }
+  .time-label { font-size:7px; letter-spacing:.12em; padding-left:.12em; }
+
+  .photo-act { min-height:max(1220px,148svh)!important; }
+  .photo-act::after { right:-.12em; bottom:.04em; font-size:72vw; }
+  .photo-copy { top:62px; left:22px; right:22px; max-width:none; }
+  .photo-copy p { margin-bottom:10px; font-size:10px; }
+  .photo-copy h2 { font-size:clamp(43px,11.8vw,57px); line-height:.88; }
+  .photo-copy .couple-names { margin-bottom:10px; font-size:20px; }
+  .event-details { width:66%; gap:5px; margin-top:15px; padding-top:12px; font-size:11px; letter-spacing:.09em; }
+
+  .act-photo-main { top:276px; right:6vw; left:auto; width:75vw; height:570px; }
+  .act-photo-main img { object-position:52% 51%; }
+  .act-photo-sail { top:470px; right:auto; left:3vw; width:37vw; height:310px; border-width:6px; }
+  .act-photo-sail img { object-position:50% 76%; }
+  .act-photo-water { z-index:7; top:700px; left:4vw; width:35vw; height:250px; border-width:6px; }
+  .act-photo-kiss { right:3vw; bottom:95px; width:46vw; height:305px; border-width:6px; }
+  .act-photo-look { left:8vw; bottom:54px; width:35vw; height:255px; border-width:6px; }
+  .editorial-quote { left:auto; right:18px; top:auto; bottom:350px; max-width:245px; padding:12px 15px; background:rgba(241,233,220,.92); box-shadow:0 12px 34px rgba(44,48,44,.08); font-size:24px; }
+
+  .closing-copy { left:22px; right:22px; bottom:112px; }
+  .closing-copy>p:not(.chapter-label) { font-size:16px; line-height:1.65; }
+  .closing-chapter .back-to-top { left:78px; right:auto; bottom:27px; }
+}
+
+@media (max-width:380px) {
+  .hero-bottom-note { max-width:46%; }
+  .scroll-cue { font-size:7px; gap:7px; }
+  .sailboat-signature { width:92px; }
+  .global-sound-toggle { max-width:calc(100vw - 24px); font-size:9px; }
+  .photo-act { min-height:1180px!important; }
+  .photo-copy { top:50px; left:18px; }
+  .event-details { width:70%; }
+  .act-photo-main { top:260px; width:77vw; height:540px; }
+  .act-photo-sail { top:445px; width:36vw; height:285px; }
+  .act-photo-water { top:665px; height:230px; }
+  .act-photo-kiss { bottom:86px; height:285px; }
+  .act-photo-look { left:6vw; bottom:48px; height:235px; }
+  .editorial-quote { left:auto; right:14px; bottom:335px; font-size:22px; }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  html { scroll-behavior:auto; }
+  [data-scroll-reveal] { opacity:1!important; transform:none!important; clip-path:none!important; }
+  [data-scroll-reveal] img { transform:none!important; }
 }
