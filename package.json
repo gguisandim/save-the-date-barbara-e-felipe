@@ -10,6 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "tsc --noEmit",
+    "qa:editorial": "node scripts/editorial_visual_qa.mjs",
     "qa:security": "node scripts/security_qa.mjs"
   },
   "dependencies": {
@@ -21,6 +22,7 @@
     "@types/node": "^22.15.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
+    "playwright": "^1.65.2",
     "typescript": "^5.8.0"
   }
 }
