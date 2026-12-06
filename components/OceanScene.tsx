@@ -27,29 +27,51 @@ export function OceanScene() {
   const { t } = useI18n();
   const heroRef = useRef<HTMLElement>(null);
   const canvasRef = useRef<OceanCanvasHandle>(null);
+  const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
   const fadeRef = useRef<number | null>(null);
   const userMutedRef = useRef(false);
   const audioPlayingRef = useRef(false);
-  const [isMobile, setIsMobile] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [audioOn, setAudioOn] = useState(false);
   const [audioError, setAudioError] = useState(false);
 
   useEffect(() => {
-    const widthQuery = window.matchMedia(OCEAN_MEDIA.mobileQuery);
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const syncWidth = () => setIsMobile(widthQuery.matches);
     const syncMotion = () => setReducedMotion(motionQuery.matches);
-    syncWidth();
     syncMotion();
-    widthQuery.addEventListener("change", syncWidth);
     motionQuery.addEventListener("change", syncMotion);
     return () => {
-      widthQuery.removeEventListener("change", syncWidth);
       motionQuery.removeEventListener("change", syncMotion);
     };
   }, []);
+
+  useEffect(() => {
+    const video = videoRef.current;
+    if (!video || reducedMotion) return;
+
+    const playVideo = () => {
+      video.muted = true;
+      video.defaultMuted = true;
+      video.playsInline = true;
+      if (video.paused) void video.play().catch(() => undefined);
+    };
+    const resumeWhenVisible = () => {
+      if (document.visibilityState === "visible") playVideo();
+    };
+
+    playVideo();
+    video.addEventListener("loadeddata", playVideo);
+    video.addEventListener("canplay", playVideo);
+    window.addEventListener("pageshow", playVideo);
+    document.addEventListener("visibilitychange", resumeWhenVisible);
+    return () => {
+      video.removeEventListener("loadeddata", playVideo);
+      video.removeEventListener("canplay", playVideo);
+      window.removeEventListener("pageshow", playVideo);
+      document.removeEventListener("visibilitychange", resumeWhenVisible);
+    };
+  }, [reducedMotion]);
 
   const fadeAudio = useCallback((target: number, duration: number) => {
     const audio = audioRef.current;
@@ -125,8 +147,6 @@ export function OceanScene() {
     canvasRef.current?.rippleAt(event.clientX - area.left, event.clientY - area.top);
   };
 
-  const oceanVideo = isMobile ? OCEAN_MEDIA.mobile : OCEAN_MEDIA.desktop;
-
   return (
     <main className="experience-shell">
       <section
@@ -144,12 +164,14 @@ export function OceanScene() {
           <div className="film-poster" />
           {!reducedMotion && (
             <video
-              key={oceanVideo}
+              ref={videoRef}
               className="sea-film"
-              src={oceanVideo}
               muted loop playsInline autoPlay preload="auto"
               aria-hidden="true"
-            />
+            >
+              <source src={OCEAN_MEDIA.mobile} media={OCEAN_MEDIA.mobileQuery} type="video/mp4" />
+              <source src={OCEAN_MEDIA.desktop} type="video/mp4" />
+            </video>
           )}
           <div className="sea-color-grade" />
           <div className="light-leak" />
@@ -167,11 +189,6 @@ export function OceanScene() {
           <p className="hero-month reveal-item reveal-3"><span>{EVENT.numericLabel}</span></p>
           <div className="hero-countdown reveal-item reveal-4"><Countdown /></div>
           <p className="hero-names reveal-item reveal-5">{EVENT.names.toUpperCase()}</p>
-        </div>
-
-        <div className="sailboat-signature" aria-hidden="true">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/media/bf-sailboat.png" alt="" draggable="false" />
         </div>
 
         <div className="hero-bottom">

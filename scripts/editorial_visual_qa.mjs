@@ -45,6 +45,7 @@ for (const width of widths) {
     const sectionNode = document.querySelector("#save-the-date");
     const photos = [...document.querySelectorAll(".act-photo")];
     const closing = document.querySelector("#convite");
+    const video = document.querySelector(".sea-film");
     return {
       documentWidth: document.documentElement.scrollWidth,
       viewportWidth: document.documentElement.clientWidth,
@@ -56,6 +57,14 @@ for (const width of widths) {
       openingHeight: Math.round(document.querySelector("#inicio").getBoundingClientRect().height),
       closingHeight: Math.round(closing.getBoundingClientRect().height),
       quote: document.querySelector(".editorial-quote").textContent.trim(),
+      video: video ? {
+        autoPlay: video.autoplay,
+        muted: video.muted,
+        defaultMuted: video.defaultMuted,
+        playsInline: video.playsInline,
+        preload: video.preload,
+        sourceCount: video.querySelectorAll("source").length,
+      } : null,
       layout: Object.fromEntries([".editorial-inner", ".photo-copy", ".editorial-spread-opening", ".act-photo-main", ".act-photo-sail", ".editorial-spread-closing", ".act-photo-look", ".act-photo-water", ".act-photo-kiss"].map((selector) => {
         const node = document.querySelector(selector);
         const rect = node.getBoundingClientRect();
@@ -105,6 +114,44 @@ report.reducedMotion = await reducedPage.evaluate(() => ({
   transitionDuration: getComputedStyle(document.querySelector(".act-photo")).transitionDuration,
 }));
 await reducedContext.close();
+
+const iosContext = await browser.newContext({
+  viewport: { width: 390, height: 844 },
+  deviceScaleFactor: 3,
+  isMobile: true,
+  hasTouch: true,
+  userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1",
+});
+const iosPage = await iosContext.newPage();
+await iosPage.addInitScript(() => {
+  window.__mediaPlayCalls = 0;
+  HTMLMediaElement.prototype.play = function play() {
+    window.__mediaPlayCalls += 1;
+    return Promise.resolve();
+  };
+});
+await iosPage.goto(baseUrl, { waitUntil: "domcontentloaded", timeout: 30_000 });
+await iosPage.locator(".sea-film").waitFor({ state: "attached" });
+await iosPage.waitForTimeout(500);
+const playCallsOnEntry = await iosPage.evaluate(() => window.__mediaPlayCalls);
+await iosPage.evaluate(() => window.dispatchEvent(new PageTransitionEvent("pageshow")));
+await iosPage.waitForTimeout(50);
+report.iOSVideo = await iosPage.evaluate((entryCalls) => {
+  const video = document.querySelector(".sea-film");
+  return {
+    playCalledOnEntry: entryCalls > 0,
+    playCallsOnEntry: entryCalls,
+    playCallsAfterPageShow: window.__mediaPlayCalls,
+    resumedOnPageShow: window.__mediaPlayCalls > entryCalls,
+    autoPlay: video.autoplay,
+    muted: video.muted,
+    defaultMuted: video.defaultMuted,
+    playsInline: video.playsInline,
+    preload: video.preload,
+    responsiveSources: [...video.querySelectorAll("source")].map((source) => ({ media: source.media, src: source.getAttribute("src") })),
+  };
+}, playCallsOnEntry);
+await iosContext.close();
 
 await writeFile(path.join(outputDir, "report.json"), JSON.stringify(report, null, 2));
 console.log(JSON.stringify(report, null, 2));

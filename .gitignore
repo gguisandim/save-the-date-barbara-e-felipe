@@ -1,6 +1,7 @@
 node_modules
 .next
 .next-qa
+.next-dev-qa
 .next-qa-rework
 out
 *.log

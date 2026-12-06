@@ -191,6 +191,18 @@ export function EditorialStory() {
           </div>
         </header>
 
+        <div className="editorial-sailboat-mark" data-scroll-reveal aria-hidden="true">
+          {/* The original PNG is intentionally served as-is: Next's image optimizer rejects its embedded profile. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/media/bf-sailboat.png"
+            alt=""
+            width={394}
+            height={481}
+            draggable="false"
+          />
+        </div>
+
         <div className="editorial-spread editorial-spread-opening">
           <PhotoButton photo={byKey.main} onOpen={openPhoto} />
           <PhotoButton photo={byKey.sail} onOpen={openPhoto} />

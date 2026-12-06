@@ -17,5 +17,13 @@ export const metadata: Metadata = {
 export const viewport: Viewport = { themeColor: "#16343d", width: "device-width", initialScale: 1 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="pt-BR"><body><I18nProvider>{children}</I18nProvider></body></html>;
+  return (
+    <html lang="pt-BR">
+      <head>
+        <link rel="preconnect" href="https://videos.pexels.com" />
+        <link rel="dns-prefetch" href="https://videos.pexels.com" />
+      </head>
+      <body><I18nProvider>{children}</I18nProvider></body>
+    </html>
+  );
 }
