@@ -25,6 +25,7 @@ export type TranslationDictionary = {
   event: {
     sectionLabel: string;
     date: string;
+    weddingIntro: string;
     quoteLine1: string;
     quoteLine2: string;
   };
@@ -124,12 +125,13 @@ export const translations: Record<Locale, TranslationDictionary> = {
     },
     event: {
       sectionLabel: "Save the Date de Bárbara e Felipe",
-      date: "08 de agosto de 2027",
-      quoteLine1: "Você desagua em mim,",
-      quoteLine2: "eu oceano.",
+      date: "8 de agosto de 2027",
+      weddingIntro: "para o casamento de",
+      quoteLine1: "(você deságua em mim,",
+      quoteLine2: "e eu, oceano)",
     },
     photos: {
-      sunset: "Bárbara abraça Felipe no veleiro ao pôr do sol",
+      sunset: "Bárbara abraça Felipe no veleiro, junto ao mar",
       sail: "Bárbara e Felipe em pé no veleiro apontando para o horizonte",
       kiss: "Bárbara e Felipe se beijando no barco",
       look: "Bárbara e Felipe olhando um para o outro",
@@ -223,11 +225,12 @@ export const translations: Record<Locale, TranslationDictionary> = {
     event: {
       sectionLabel: "Bárbara and Felipe's Save the Date",
       date: "August 8, 2027",
-      quoteLine1: "Você desagua em mim,",
-      quoteLine2: "eu oceano.",
+      weddingIntro: "for the wedding of",
+      quoteLine1: "(você deságua em mim,",
+      quoteLine2: "e eu, oceano)",
     },
     photos: {
-      sunset: "Bárbara embraces Felipe on the sailboat at sunset",
+      sunset: "Bárbara embraces Felipe on the sailboat by the sea",
       sail: "Bárbara and Felipe standing on the sailboat and pointing toward the horizon",
       kiss: "Bárbara and Felipe kissing on the boat",
       look: "Bárbara and Felipe looking at each other",

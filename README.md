@@ -68,7 +68,7 @@ A ambiência usa `public/media/mare-ambiente-suave.mp3`, uma gravação natural 
 
 ## Data e local do evento
 
-Edite `lib/event.ts`. A data oficial é 08 de agosto de 2027 e o local é Casa Caxoeiri, Salinas, PA. Como o horário da cerimônia não foi informado, a contagem regressiva usa provisoriamente 00h00 em `America/Belem`; esse identificador IANA representa o fuso horário regional, não o local do casamento.
+Edite `lib/event.ts`. A data oficial é 08 de agosto de 2027 e o local é Casa Cachoeiri, Salinas, Pará, Brasil. Como o horário da cerimônia não foi informado, a contagem regressiva usa provisoriamente 00h00 em `America/Belem`; esse identificador IANA representa o fuso horário regional, não o local do casamento.
 
 ## Validação visual
 

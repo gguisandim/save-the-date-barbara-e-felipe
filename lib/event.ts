@@ -22,8 +22,8 @@ export const OCEAN_MEDIA = {
 
 export const EVENT = {
   names: "Bárbara & Felipe",
-  venueName: "Casa Caxoeiri",
-  venueLocation: "Salinas, PA",
+  venueName: "Casa Cachoeiri",
+  venueLocation: "Salinas, Pará, Brasil",
   ...WEDDING_DATE,
 } as const;
 
