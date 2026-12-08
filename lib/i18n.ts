@@ -10,6 +10,17 @@ export type TranslationDictionary = {
     ambience: string;
     autoplayFallback: string;
   };
+  loading: {
+    preparing: string;
+    blocked: string;
+    slow: string;
+    start: string;
+    retry: string;
+    audioBlocked: string;
+    audioError: string;
+    startMusic: string;
+    withoutMusic: string;
+  };
   countdown: {
     days: string;
     hours: string;
@@ -109,7 +120,18 @@ export const translations: Record<Locale, TranslationDictionary> = {
     },
     hero: {
       ambience: "UM INSTANTE PARA SENTIR O MAR",
-      autoplayFallback: "O SOM SERÁ ATIVADO NA PRIMEIRA INTERAÇÃO",
+      autoplayFallback: "TOQUE PARA OUVIR A MÚSICA",
+    },
+    loading: {
+      preparing: "Preparando nossa história…",
+      blocked: "Toque para iniciar a experiência.",
+      slow: "O vídeo está demorando a carregar.",
+      start: "Iniciar experiência",
+      retry: "Tentar novamente",
+      audioBlocked: "Toque para começar nossa história com música.",
+      audioError: "A música está demorando a iniciar.",
+      startMusic: "Entrar com música",
+      withoutMusic: "Continuar sem música",
     },
     countdown: {
       days: "DIAS",
@@ -120,7 +142,7 @@ export const translations: Record<Locale, TranslationDictionary> = {
       finished: "O GRANDE DIA CHEGOU",
     },
     audio: {
-      listen: "OUVIR A PRAIA",
+      listen: "OUVIR MÚSICA",
       turnOff: "DESLIGAR SOM",
     },
     event: {
@@ -208,7 +230,18 @@ export const translations: Record<Locale, TranslationDictionary> = {
     },
     hero: {
       ambience: "A MOMENT TO FEEL THE OCEAN",
-      autoplayFallback: "SOUND WILL START WITH YOUR FIRST INTERACTION",
+      autoplayFallback: "TAP TO PLAY THE MUSIC",
+    },
+    loading: {
+      preparing: "Preparing our story…",
+      blocked: "Tap to begin the experience.",
+      slow: "The video is taking longer to load.",
+      start: "Begin experience",
+      retry: "Try again",
+      audioBlocked: "Tap to begin our story with music.",
+      audioError: "The music is taking longer to start.",
+      startMusic: "Enter with music",
+      withoutMusic: "Continue without music",
     },
     countdown: {
       days: "DAYS",
@@ -219,7 +252,7 @@ export const translations: Record<Locale, TranslationDictionary> = {
       finished: "OUR WEDDING DAY IS HERE",
     },
     audio: {
-      listen: "LISTEN TO THE OCEAN",
+      listen: "PLAY MUSIC",
       turnOff: "TURN SOUND OFF",
     },
     event: {

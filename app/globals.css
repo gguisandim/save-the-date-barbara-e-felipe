@@ -822,3 +822,61 @@ body { background:#0d262f; }
   .photo-act .editorial-quote { margin-block:clamp(98px,23vw,120px); }
   .editorial-inner { padding-bottom:clamp(105px,27vw,135px); }
 }
+
+/* Opening: keep the film rendered behind an opaque, accessible loading curtain. */
+html:has(.experience-shell:not([data-opening-state="ready"])) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+.experience-shell:not([data-opening-state="ready"]) {
+  height: 100svh;
+  overflow: hidden;
+  pointer-events: none;
+}
+.experience-shell:not([data-opening-state="ready"]) .hero .reveal-item,
+.experience-shell:not([data-opening-state="ready"]) .hero .bf-monogram,
+.experience-shell:not([data-opening-state="ready"]) .language-toggle,
+.experience-shell:not([data-opening-state="ready"]) .global-sound-toggle {
+  animation-play-state: paused;
+}
+/* The curtain itself supplies the opening dissolve; never fade the film to black again. */
+.experience-shell .sea-film { opacity: 1; animation: none; }
+.opening-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: max(20px, env(safe-area-inset-top)) 20px max(20px, env(safe-area-inset-bottom));
+  background: radial-gradient(ellipse at 50% 35%, #faf5e9 0%, #f0e7d7 100%);
+  color: #173b48;
+  opacity: 1;
+  visibility: visible;
+  touch-action: none;
+  transition: opacity .65s ease, visibility 0s linear .65s;
+  overflow: auto;
+}
+.opening-loader[data-state="ready"] { opacity: 0; visibility: hidden; pointer-events: none; }
+.opening-loader-inner { display: grid; justify-items: center; text-align: center; width: min(100%, 380px); gap: 14px; }
+.opening-loader-art { position: relative; width: clamp(160px, 48vw, 240px); height: clamp(150px, 40vh, 245px); display: grid; place-items: end center; overflow: hidden; }
+.opening-loader-boat { width: 64%; margin-bottom: 14px; transform-origin: 50% 88%; animation: opening-sail 3.5s ease-in-out infinite; }
+.opening-loader-boat img { display: block; width: 100%; height: auto; }
+.opening-loader-waves { position: absolute; left: -10%; bottom: 0; width: 120%; height: 31px; stroke: currentColor; stroke-width: .8; opacity: .43; animation: opening-wave 3.5s ease-in-out infinite alternate; }
+.opening-loader-names { margin: 8px 0 0; font: 300 clamp(29px, 7vw, 39px)/1.1 'Cormorant Garamond', Georgia, serif; letter-spacing: -.035em; }
+.opening-loader-names span { font-style: italic; }
+.opening-loader-message { min-height: 30px; display: grid; place-items: center; }
+.opening-loader-message p { margin: 0; font-size: 12px; line-height: 1.6; letter-spacing: .045em; }
+.opening-loader-indicator { width: 84px; height: 2px; background: rgba(23,59,72,.15); overflow: hidden; margin: 12px 0; }
+.opening-loader-indicator span { display: block; width: 38%; height: 100%; background: #537b83; animation: opening-progress 1.8s ease-in-out infinite; }
+.opening-loader-retry { min-height: 44px; padding: 10px 20px; border: 1px solid #45616a; background: transparent; color: #173b48; font-size: 12px; letter-spacing: .04em; cursor: pointer; border-radius: 24px; }
+.opening-loader-retry:focus-visible { outline-color: #173b48; }
+@keyframes opening-sail { 0%,100% { transform: translate3d(-5px,1px,0) rotate(-5deg); } 50% { transform: translate3d(5px,-7px,0) rotate(5deg); } }
+@keyframes opening-wave { from { transform: translateX(-7px); } to { transform: translateX(7px); } }
+@keyframes opening-progress { from { transform: translateX(-100%); } to { transform: translateX(270%); } }
+@media (max-height: 440px) { .opening-loader-art { height: 130px; width: 150px; } .opening-loader-boat { width: 52%; } .opening-loader-inner { gap: 6px; } }
+@media (prefers-reduced-motion: reduce) { .opening-loader-boat, .opening-loader-waves, .opening-loader-indicator span { animation: none; } }
+
+.opening-loader-silent { min-height: 44px; padding: 8px 14px; border: 0; background: transparent; color: #45616a; text-decoration: underline; text-underline-offset: 3px; font-size: 11px; cursor: pointer; }
+.opening-loader-silent:focus-visible { outline: 2px solid #173b48; outline-offset: 3px; }
+.opening-loader-retry, .opening-loader-silent { touch-action: manipulation; }

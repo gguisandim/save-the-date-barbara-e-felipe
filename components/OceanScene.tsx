@@ -11,6 +11,8 @@ import { Countdown } from "@/components/Countdown";
 import { LanguageToggle, useI18n } from "@/components/I18nProvider";
 import { OceanCanvas, type OceanCanvasHandle } from "@/components/OceanCanvas";
 import { EditorialStory, InvitationAct } from "@/components/EditorialStory";
+import { OpeningLoader } from "@/components/OpeningLoader";
+import { useOpeningVideo } from "@/components/useOpeningVideo";
 import { EVENT, OCEAN_MEDIA } from "@/lib/event";
 
 function WaveIcon({ active }: { active: boolean }) {
@@ -29,12 +31,32 @@ export function OceanScene() {
   const canvasRef = useRef<OceanCanvasHandle>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const audioRef = useRef<HTMLAudioElement>(null);
-  const fadeRef = useRef<number | null>(null);
   const userMutedRef = useRef(false);
-  const audioPlayingRef = useRef(false);
-  const [reducedMotion, setReducedMotion] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState<boolean | null>(null);
+  const audioAttemptRef = useRef(0);
+  const audioPendingRef = useRef(false);
+  const audioDeadlineRef = useRef<number | undefined>(undefined);
+  const [videoSrc, setVideoSrc] = useState<string | null>(null);
+
+  // Select explicitly: some browsers do not honor media on video sources.
+  useEffect(() => {
+    const mobileQuery = window.matchMedia(OCEAN_MEDIA.mobileQuery);
+    const syncVideo = () => {
+      setVideoSrc(mobileQuery.matches ? OCEAN_MEDIA.mobile : OCEAN_MEDIA.desktop);
+    };
+    syncVideo();
+    mobileQuery.addEventListener("change", syncVideo);
+    return () => mobileQuery.removeEventListener("change", syncVideo);
+  }, []);
+  const opening = useOpeningVideo(videoRef, videoSrc, reducedMotion);
   const [audioOn, setAudioOn] = useState(false);
-  const [audioError, setAudioError] = useState(false);
+  const [audioStatus, setAudioStatus] = useState<"idle" | "loading" | "playing" | "blocked" | "error">("idle");
+  const [hasEntered, setHasEntered] = useState(false);
+  const [skipAudio, setSkipAudio] = useState(false);
+  const experienceReady = opening.ready && (hasEntered || audioOn || skipAudio);
+  const openingState = experienceReady ? "ready" : opening.ready
+    ? (audioStatus === "blocked" ? "audio-blocked" : audioStatus === "error" ? "audio-error" : "audio-loading")
+    : opening.state;
 
   useEffect(() => {
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -46,90 +68,88 @@ export function OceanScene() {
     };
   }, []);
 
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video || reducedMotion) return;
-
-    const playVideo = () => {
-      video.muted = true;
-      video.defaultMuted = true;
-      video.playsInline = true;
-      if (video.paused) void video.play().catch(() => undefined);
-    };
-    const resumeWhenVisible = () => {
-      if (document.visibilityState === "visible") playVideo();
-    };
-
-    playVideo();
-    video.addEventListener("loadeddata", playVideo);
-    video.addEventListener("canplay", playVideo);
-    window.addEventListener("pageshow", playVideo);
-    document.addEventListener("visibilitychange", resumeWhenVisible);
-    return () => {
-      video.removeEventListener("loadeddata", playVideo);
-      video.removeEventListener("canplay", playVideo);
-      window.removeEventListener("pageshow", playVideo);
-      document.removeEventListener("visibilitychange", resumeWhenVisible);
-    };
-  }, [reducedMotion]);
-
-  const fadeAudio = useCallback((target: number, duration: number) => {
+  const startAudio = useCallback((force = false) => {
     const audio = audioRef.current;
-    if (!audio) return;
-    if (fadeRef.current !== null) cancelAnimationFrame(fadeRef.current);
-    const beginning = audio.volume;
-    const startAt = performance.now();
-    const update = (now: number) => {
-      const progress = Math.min((now - startAt) / duration, 1);
-      const eased = progress * progress * (3 - 2 * progress);
-      audio.volume = Math.max(0, Math.min(1, beginning + (target - beginning) * eased));
-      if (progress < 1) fadeRef.current = requestAnimationFrame(update);
-      else {
-        fadeRef.current = null;
-        if (target === 0) audio.pause();
-      }
-    };
-    fadeRef.current = requestAnimationFrame(update);
-  }, []);
-
-  const startAudio = useCallback(async () => {
-    const audio = audioRef.current;
-    if (!audio || userMutedRef.current || audioPlayingRef.current) return;
-    try {
-      if (fadeRef.current !== null) cancelAnimationFrame(fadeRef.current);
-      audio.volume = 0;
-      await audio.play();
-      audioPlayingRef.current = true;
+    if (!audio || userMutedRef.current) return;
+    if (!audio.paused && !audioPendingRef.current && audio.readyState >= 2) {
       setAudioOn(true);
-      setAudioError(false);
-      fadeAudio(0.24, 3600);
-    } catch {
-      setAudioError(true);
-    }
-  }, [fadeAudio]);
-
-  useEffect(() => {
-    void startAudio();
-    const unlockAudio = () => { void startAudio(); };
-    document.addEventListener("pointerdown", unlockAudio, { capture: true });
-    document.addEventListener("keydown", unlockAudio, { capture: true });
-    return () => {
-      document.removeEventListener("pointerdown", unlockAudio, { capture: true });
-      document.removeEventListener("keydown", unlockAudio, { capture: true });
-      if (fadeRef.current !== null) cancelAnimationFrame(fadeRef.current);
-    };
-  }, [startAudio]);
-
-  const toggleSound = () => {
-    if (audioOn) {
-      userMutedRef.current = true;
-      audioPlayingRef.current = false;
-      setAudioOn(false);
-      fadeAudio(0, 1600);
+      setAudioStatus("playing");
       return;
     }
+    if (audioPendingRef.current && !force) return;
+    const attempt = ++audioAttemptRef.current;
+    window.clearTimeout(audioDeadlineRef.current);
+    audioPendingRef.current = true;
+    setAudioStatus("loading");
+    // Do not start at volume zero: iOS does not reliably support scripted volume ramps.
+    audio.muted = false;
+    audio.volume = 0.8;
+    if (audio.error) audio.load();
+    const fail = (error: unknown) => {
+      if (attempt !== audioAttemptRef.current) return;
+      window.clearTimeout(audioDeadlineRef.current);
+      audioPendingRef.current = false;
+      setAudioOn(false);
+      setAudioStatus(error instanceof DOMException && error.name === "NotAllowedError" ? "blocked" : "error");
+    };
+    audioDeadlineRef.current = window.setTimeout(() => {
+      if (attempt !== audioAttemptRef.current) return;
+      ++audioAttemptRef.current;
+      audioPendingRef.current = false;
+      audio.pause();
+      setAudioOn(false);
+      setAudioStatus("error");
+    }, 12000);
+    // Crucially, play() runs synchronously inside a trusted button click when one is required.
+    try {
+      void audio.play().then(() => {
+        if (attempt !== audioAttemptRef.current || userMutedRef.current) return;
+        window.clearTimeout(audioDeadlineRef.current);
+        audioPendingRef.current = false;
+        if (audio.paused || audio.muted) {
+          setAudioOn(false);
+          setAudioStatus("blocked");
+          return;
+        }
+        setAudioOn(true);
+        setAudioStatus("playing");
+      }).catch(fail);
+    } catch (error) { fail(error); }
+  }, []);
+
+  useEffect(() => {
+    if (opening.ready && !userMutedRef.current) startAudio();
+  }, [opening.ready, startAudio]);
+
+  useEffect(() => {
+    if (experienceReady) setHasEntered(true);
+  }, [experienceReady]);
+
+  useEffect(() => () => window.clearTimeout(audioDeadlineRef.current), []);
+
+  const stopAudio = () => {
+    userMutedRef.current = true;
+    ++audioAttemptRef.current;
+    window.clearTimeout(audioDeadlineRef.current);
+    audioPendingRef.current = false;
+    audioRef.current?.pause();
+    setAudioOn(false);
+    setAudioStatus("idle");
+  };
+  const enterWithoutAudio = () => {
+    stopAudio();
+    setSkipAudio(true);
+  };
+  const retryOpening = () => {
     userMutedRef.current = false;
-    void startAudio();
+    // Start both media elements in the same trusted interaction if video also needs permission.
+    if (!opening.ready) opening.retry();
+    startAudio(true);
+  };
+  const toggleSound = () => {
+    if (audioOn || audioPendingRef.current) { stopAudio(); return; }
+    userMutedRef.current = false;
+    startAudio(true);
   };
 
   const moveParallax = (event: PointerEvent<HTMLElement>) => {
@@ -148,7 +168,9 @@ export function OceanScene() {
   };
 
   return (
-    <main className="experience-shell">
+    <>
+    <OpeningLoader state={openingState} onRetry={retryOpening} onSkipAudio={enterWithoutAudio} />
+    <main className="experience-shell" data-opening-state={openingState} inert={!experienceReady} aria-busy={!experienceReady}>
       <section
         className="experience-scene hero"
         id="inicio"
@@ -162,16 +184,15 @@ export function OceanScene() {
       >
         <div className="film-frame" aria-hidden="true">
           <div className="film-poster" />
-          {!reducedMotion && (
+          {reducedMotion === false && videoSrc && (
             <video
+              key={videoSrc}
               ref={videoRef}
               className="sea-film"
+              src={videoSrc}
               muted loop playsInline autoPlay preload="auto"
               aria-hidden="true"
-            >
-              <source src={OCEAN_MEDIA.mobile} media={OCEAN_MEDIA.mobileQuery} type="video/mp4" />
-              <source src={OCEAN_MEDIA.desktop} type="video/mp4" />
-            </video>
+            />
           )}
           <div className="sea-color-grade" />
           <div className="light-leak" />
@@ -193,7 +214,7 @@ export function OceanScene() {
 
         <div className="hero-bottom">
           <span className="hero-bottom-note" aria-live="polite">
-            {audioError ? t.hero.autoplayFallback : t.hero.ambience}
+            {(audioStatus === "blocked" || audioStatus === "error") ? t.hero.autoplayFallback : t.hero.ambience}
           </span>
         </div>
       </section>
@@ -218,13 +239,31 @@ export function OceanScene() {
 
       <audio
         ref={audioRef}
-        src="/media/mare-ambiente-suave.mp3"
+        src="/media/oceano-instrumental.m4a"
         loop
         preload="auto"
-        onPlay={() => { audioPlayingRef.current = true; setAudioOn(true); }}
-        onPause={() => { audioPlayingRef.current = false; }}
-        onError={() => { setAudioError(true); setAudioOn(false); audioPlayingRef.current = false; }}
+        onPlaying={() => {
+          if (!userMutedRef.current && !audioPendingRef.current && !audioRef.current?.paused) {
+            setAudioOn(true);
+            setAudioStatus("playing");
+          }
+        }}
+        onPause={() => {
+          if (audioRef.current?.paused && !audioPendingRef.current) {
+            setAudioOn(false);
+            if (!userMutedRef.current) setAudioStatus(previous => previous === "error" ? previous : "blocked");
+          }
+        }}
+        onError={() => {
+          if (userMutedRef.current) return;
+          ++audioAttemptRef.current;
+          window.clearTimeout(audioDeadlineRef.current);
+          audioPendingRef.current = false;
+          setAudioStatus("error");
+          setAudioOn(false);
+        }}
       />
     </main>
+    </>
   );
 }

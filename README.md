@@ -62,9 +62,9 @@ A abertura utiliza somente os dois vídeos principais da Pexels, centralizados e
 - vídeo horizontal `30970653 / 13239312_1920_1080_30fps.mp4` para telas largas;
 - vídeo vertical `32599724 / 13901186_1080_1920_25fps.mp4` para telas de até 767 px.
 
-Não existe fallback visual alternativo: enquanto o vídeo remoto carrega, a abertura mantém apenas o tratamento cromático marítimo.
+A tela de carregamento usa o veleiro original animado. O conteúdo fica bloqueado até o vídeo estar reproduzindo e seu relógio avançar pelo menos 120 ms. Se o autoplay for bloqueado, aparece um botão para iniciar a experiência; após 15 segundos de espera, aparece a opção de tentar novamente. Não há liberação automática com o vídeo parado. Para `prefers-reduced-motion`, a abertura estática permanece disponível por acessibilidade.
 
-A ambiência usa `public/media/mare-ambiente-suave.mp3`, uma gravação natural de ondas com 4min47s, disponibilizada em domínio público no [Wikimedia Commons](https://commons.wikimedia.org/wiki/File:Waves.ogg). O player mantém volume final baixo, loop contínuo, fade-in de 3,6 segundos e fade-out de 1,6 segundo. Ele tenta iniciar automaticamente e, quando o navegador bloqueia autoplay, começa na primeira interação permitida. A escolha manual de desligar o som é respeitada.
+A trilha usa `public/media/oceano-instrumental.m4a`, áudio instrumental enviado pelo usuário (AAC, aproximadamente 4min42s). O player pré-carrega a música e tenta iniciar assim que o vídeo estiver em reprodução, antes de liberar a abertura. Se o navegador bloquear áudio automático, o carregador oferece “Entrar com música”; o clique chama `play()` diretamente, sem perder a autorização do gesto. Há uma opção explícita para continuar sem música em caso de bloqueio ou falha. A trilha permanece em loop durante a rolagem, sem misturar o antigo som de praia. O vídeo fica mudo e o controle permite desligar ou religar a música. O áudio inicia sem fade a partir de volume zero; em iOS prevalece o volume do dispositivo.
 
 ## Data e local do evento
 
@@ -72,9 +72,11 @@ Edite `lib/event.ts`. A data oficial é 08 de agosto de 2027 e o local é Casa C
 
 ## Validação visual
 
+`npm run test:opening` verifica a lógica do relógio de reprodução. Com o site rodando, `npm run qa:opening` verifica a seleção dos vídeos e a liberação da abertura no navegador usando um vídeo de teste local, sem depender da CDN.
+
 `scripts/visual_qa.mjs` usa Chrome DevTools Protocol contra uma instância Chromium já iniciada com porta de depuração. Ele percorre as três seções em 1440, 820 e 390 px, registra capturas e verifica rolagem natural, revelação das fotografias, persistência e fallback do áudio, continuidade sonora durante a troca de idioma, preferência PT/EN, validações traduzidas, `prefers-reduced-motion` e rolagem interna do formulário.
 
-O site respeita `prefers-reduced-motion` e mantém o áudio ambiente ativo durante toda a rolagem até que a pessoa o desligue.
+O site respeita `prefers-reduced-motion` e mantém a trilha musical ativa durante toda a rolagem até que a pessoa o desligue.
 
 Com a aplicação de QA em execução, a auditoria de respostas da API e do conteúdo cifrado pode ser repetida com:
 
