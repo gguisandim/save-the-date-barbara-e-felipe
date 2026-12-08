@@ -14,11 +14,7 @@ import { InvitationDialog } from "@/components/InvitationDialog";
 import { useI18n } from "@/components/I18nProvider";
 import { EVENT, WEDDING_DATE } from "@/lib/event";
 
-const editorialElements = [
-  "coconut", "beach-chairs", "palm", "fish", "oars", "sun", "sailboat", "shell", "crab", "wave",
-  "archive-01", "archive-02", "archive-03", "archive-04", "archive-05",
-  "archive-06", "archive-07", "archive-08", "archive-09", "archive-10",
-] as const;
+import { editorialEngravings, placeEditorialEngravings } from "@/lib/editorial-engraving-layout";
 
 type PhotoKey = "main" | "sail" | "kiss" | "look" | "water";
 type EditorialPhoto = { key: PhotoKey; src: string; className: string; label: string; sizes: string };
@@ -26,9 +22,15 @@ type EditorialPhoto = { key: PhotoKey; src: string; className: string; label: st
 function EditorialElements() {
   return (
     <div className="editorial-elements" aria-hidden="true">
-      {editorialElements.map((name) => (
-        <span key={name} className={`editorial-engraving engraving-${name}`}>
-          <Image src={`/media/editorial/${name}.webp`} alt="" fill sizes="(max-width: 767px) 48vw, 24vw" quality={88} />
+      {editorialEngravings.map(({ name, opacity }) => (
+        <span key={name} className={`editorial-engraving engraving-${name}`} style={{ opacity }}>
+          {name === "sailboat" ? (
+            /* Preserve the custom BF mark; the original PNG has an embedded profile. */
+            /* eslint-disable-next-line @next/next/no-img-element */
+            <img src="/media/bf-sailboat.png" alt="" width={1576} height={1924} draggable="false" />
+          ) : (
+            <Image src={`/media/editorial/${name}.webp`} alt="" fill sizes="(max-width: 767px) 25vw, 16vw" quality={88} />
+          )}
         </span>
       ))}
     </div>
@@ -62,31 +64,51 @@ function useScrollReveal() {
   return sectionRef;
 }
 
-function useEditorialDepth(sectionRef: RefObject<HTMLElement | null>) {
+function useEditorialEngravingLayout(sectionRef: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const section = sectionRef.current;
-    if (!section || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-
+    if (!section) return;
+    const layer = section.querySelector<HTMLElement>(".editorial-elements");
+    if (!layer) return;
+    const artwork = Array.from(layer.querySelectorAll<HTMLElement>(".editorial-engraving"));
+    const content = Array.from(section.querySelectorAll<HTMLElement>(".photo-copy, .act-photo, .editorial-quote"));
     let frame = 0;
-    const updateDepth = () => {
+    let disposed = false;
+
+    const update = () => {
       frame = 0;
-      const rect = section.getBoundingClientRect();
-      const progress = Math.max(-0.25, Math.min(1.25, (window.innerHeight - rect.top) / (window.innerHeight + rect.height)));
-      section.querySelectorAll<HTMLElement>(".editorial-engraving").forEach((element, index) => {
-        const depth = 5 + (index % 4) * 3;
-        const direction = index % 2 === 0 ? 1 : -1;
-        element.style.setProperty("--engraving-y", `${(progress - 0.5) * depth * direction}px`);
+      if (disposed) return;
+      const bounds = layer.getBoundingClientRect();
+      if (!bounds.width || !bounds.height) return;
+      const reserved = content.map((node) => {
+        const rect = node.getBoundingClientRect();
+        // Scroll reveal can move an item 24px down; reserve its resting position too.
+        const revealOffset = node.matches("[data-scroll-reveal]:not(.is-visible)") &&
+          section.classList.contains("reveal-ready") && !window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 24 : 0;
+        return { x: rect.left - bounds.left, y: rect.top - bounds.top - revealOffset,
+          width: rect.width, height: rect.height + revealOffset };
+      });
+      const positions = placeEditorialEngravings(bounds.width, bounds.height, reserved);
+      artwork.forEach((element, index) => {
+        const position = positions[index];
+        if (!position) { element.style.visibility = "hidden"; return; }
+        Object.assign(element.style, { left: `${position.x}px`, top: `${position.y}px`,
+          width: `${position.width}px`, height: `${position.height}px`, visibility: "visible" });
       });
     };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(updateDepth);
+    const schedule = () => {
+      if (!disposed && !frame) frame = requestAnimationFrame(update);
     };
-    updateDepth();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(schedule) : null;
+    observer?.observe(section);
+    content.forEach((node) => observer?.observe(node));
+    document.fonts?.ready.then(schedule);
+    window.addEventListener("resize", schedule);
+    schedule();
     return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
+      disposed = true;
+      observer?.disconnect();
+      window.removeEventListener("resize", schedule);
       if (frame) cancelAnimationFrame(frame);
     };
   }, [sectionRef]);
@@ -152,7 +174,7 @@ function PhotoLightbox({ photo, onClose }: { photo: EditorialPhoto | null; onClo
 
 export function EditorialStory() {
   const sectionRef = useScrollReveal();
-  useEditorialDepth(sectionRef);
+  useEditorialEngravingLayout(sectionRef);
   const { t } = useI18n();
   const [activePhoto, setActivePhoto] = useState<PhotoKey | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -190,18 +212,6 @@ export function EditorialStory() {
             <span className="venue-details"><strong>{EVENT.venueName}</strong><small>{EVENT.venueLocation}</small></span>
           </div>
         </header>
-
-        <div className="editorial-sailboat-mark" data-scroll-reveal aria-hidden="true">
-          {/* The original PNG is intentionally served as-is: Next's image optimizer rejects its embedded profile. */}
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src="/media/bf-sailboat.png"
-            alt=""
-            width={394}
-            height={481}
-            draggable="false"
-          />
-        </div>
 
         <div className="editorial-spread editorial-spread-opening">
           <PhotoButton photo={byKey.main} onOpen={openPhoto} />

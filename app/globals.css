@@ -424,36 +424,14 @@ body { background:#0d262f; }
   [data-scroll-reveal] img { transform:none!important; }
 }
 
-/* Coastal stationery — layer below the existing editorial photographs. */
+/* Coastal stationery: one instance of each motif, positioned in free paper. */
 .editorial-elements { position:absolute; z-index:0; inset:0; overflow:hidden; pointer-events:none; }
 .editorial-engraving {
-  position:absolute; display:block; width:var(--engraving-width,20%); height:var(--engraving-height,24%);
-  opacity:var(--engraving-opacity,.13); transform:rotate(var(--engraving-angle,0deg));
+  position:absolute; display:block; visibility:hidden;
   mix-blend-mode:multiply;
   filter:saturate(1.22) contrast(1.07);
 }
-.editorial-engraving img { object-fit:contain; }
-.engraving-palm { left:-5%; top:9%; --engraving-width:21%; --engraving-height:31%; --engraving-opacity:.13; --engraving-angle:-12deg; }
-.engraving-sun { left:25%; top:5%; --engraving-width:14%; --engraving-height:13%; --engraving-opacity:.2; }
-.engraving-wave { left:-3%; top:35%; --engraving-width:30%; --engraving-height:18%; --engraving-opacity:.21; }
-.engraving-shell { right:2%; top:49%; --engraving-width:14%; --engraving-height:14%; --engraving-opacity:.19; --engraving-angle:16deg; }
-.engraving-sailboat { display:none; }
-.engraving-coconut { right:1%; top:82%; --engraving-width:11%; --engraving-height:12%; --engraving-opacity:.17; }
-.engraving-fish { right:2%; top:22%; --engraving-width:15%; --engraving-height:9%; --engraving-opacity:.18; --engraving-angle:-8deg; }
-.engraving-oars { left:24%; top:72%; --engraving-width:20%; --engraving-height:12%; --engraving-opacity:.17; --engraving-angle:-12deg; }
-.engraving-beach-chairs { right:16%; top:38%; --engraving-width:15%; --engraving-height:13%; --engraving-opacity:.16; }
-.engraving-crab { right:4%; top:70%; --engraving-width:14%; --engraving-height:11%; --engraving-opacity:.18; }
-
-@media (max-width:767px) {
-  .engraving-palm { left:-13%; top:12%; --engraving-width:47%; --engraving-height:29%; --engraving-opacity:.14; }
-  .engraving-sun { left:auto; right:-1%; top:3%; --engraving-width:33%; --engraving-height:14%; --engraving-opacity:.2; }
-  .engraving-wave { left:-9%; top:49%; --engraving-width:69%; --engraving-height:19%; --engraving-opacity:.18; }
-  .engraving-shell { right:-7%; top:34%; --engraving-width:33%; --engraving-height:12%; --engraving-opacity:.18; }
-  .engraving-fish { display:block; right:-6%; top:24%; --engraving-width:34%; --engraving-height:10%; --engraving-opacity:.14; }
-  .engraving-oars { display:block; left:4%; top:72%; --engraving-width:38%; --engraving-height:12%; --engraving-opacity:.14; }
-  .engraving-coconut { display:block; right:-5%; top:85%; --engraving-width:28%; --engraving-height:12%; --engraving-opacity:.14; }
-  .engraving-beach-chairs,.engraving-crab { display:none; }
-}
+.editorial-engraving img { display:block; width:100%; height:100%; object-fit:contain; }
 
 /* Cinematic continuity: color changes directly into the next paper chapter. */
 .hero {
@@ -464,13 +442,6 @@ body { background:#0d262f; }
   box-shadow:none;
 }
 
-/* Editorial stationery gains presence while remaining behind the reading plane. */
-.editorial-engraving {
-  opacity:calc(var(--engraving-opacity,.13) * 1.22);
-  transform:translate3d(0,var(--engraving-y,0),0) rotate(var(--engraving-angle,0deg));
-  will-change:transform;
-}
-
 @media (min-width:768px) {
   .hero-identity { height:29%; top:22.5%; }
   .bf-monogram { max-width:330px; max-height:290px; }
@@ -478,9 +449,6 @@ body { background:#0d262f; }
 @media (max-width:767px) {
   .hero-identity { height:28%; top:23.5%; }
   .bf-monogram { max-width:220px; max-height:210px; }
-  .editorial-engraving {
-    opacity:calc(var(--engraving-opacity,.13) * 1.28);
-  }
 }
 @media (prefers-reduced-motion:reduce) {
   .sea-film,
@@ -493,45 +461,12 @@ body { background:#0d262f; }
   .bf-monogram,
   .global-sound-toggle,
   .language-toggle { opacity:1; transform:none; }
-  .editorial-engraving {
-    transform:none!important;
-  }
 }
-
-/* Editorial refinement: August 8 — responsive spread. */
-.editorial-elements { z-index:0; }
-.editorial-engraving[class*="engraving-archive-"] {
-  opacity:.17;
-}
-.engraving-archive-01 { right:3%; top:8%; --engraving-width:15%; --engraving-height:18%; --engraving-angle:-7deg; }
-.engraving-archive-02 { right:-1%; top:29%; --engraving-width:23%; --engraving-height:19%; --engraving-angle:4deg; }
-.engraving-archive-03 { left:2%; top:45%; --engraving-width:17%; --engraving-height:17%; --engraving-angle:-7deg; }
-.engraving-archive-04 { right:2%; top:91%; --engraving-width:23%; --engraving-height:9%; --engraving-angle:8deg; }
-.engraving-archive-05 { left:38%; top:17%; --engraving-width:13%; --engraving-height:16%; }
-.engraving-archive-06 { left:30%; top:82%; --engraving-width:19%; --engraving-height:17%; --engraving-angle:-4deg; }
-.engraving-archive-07 { right:34%; top:46%; --engraving-width:12%; --engraving-height:15%; --engraving-angle:7deg; }
-.engraving-archive-08 { left:48%; top:90%; --engraving-width:17%; --engraving-height:10%; }
-.engraving-archive-09 { right:20%; top:63%; --engraving-width:24%; --engraving-height:18%; --engraving-angle:-5deg; }
-.engraving-archive-10 { left:3%; top:69%; --engraving-width:19%; --engraving-height:18%; --engraving-angle:6deg; }
 
 .hero .film-frame::after,
 .closing-grade::after {
   display:none!important;
   content:none!important;
-}
-
-@media (max-width:767px) {
-  .editorial-engraving[class*="engraving-archive-"] { opacity:.145; }
-  .engraving-archive-01 { right:0; top:9%; --engraving-width:24%; --engraving-height:15%; }
-  .engraving-archive-02 { right:-4%; top:30%; --engraving-width:34%; --engraving-height:18%; }
-  .engraving-archive-03 { left:-5%; top:47%; --engraving-width:26%; --engraving-height:15%; }
-  .engraving-archive-04 { right:0; top:91%; --engraving-width:31%; --engraving-height:9%; }
-  .engraving-archive-05 { left:46%; top:18%; --engraving-width:19%; --engraving-height:13%; }
-  .engraving-archive-06 { left:0; top:80%; --engraving-width:30%; --engraving-height:17%; }
-  .engraving-archive-07 { right:35%; top:40%; --engraving-width:18%; --engraving-height:12%; }
-  .engraving-archive-08 { left:39%; top:91%; --engraving-width:25%; --engraving-height:9%; }
-  .engraving-archive-09 { right:-4%; top:62%; --engraving-width:35%; --engraving-height:18%; }
-  .engraving-archive-10 { left:-5%; top:69%; --engraving-width:27%; --engraving-height:17%; }
 }
 
 /* Editorial photo narrative — consolidated responsive system. */
@@ -589,20 +524,6 @@ body { background:#0d262f; }
   gap:clamp(18px,2vw,34px);
   align-items:start;
 }
-.editorial-sailboat-mark {
-  position:absolute;
-  z-index:4;
-  top:clamp(40px,5vw,88px);
-  left:clamp(285px,25vw,455px);
-  width:clamp(140px,12vw,205px);
-  aspect-ratio:394/481;
-  pointer-events:none;
-  opacity:.88;
-  mix-blend-mode:multiply;
-  filter:saturate(1.08) contrast(1.16) drop-shadow(0 8px 18px rgba(68,48,35,.13));
-  transform:rotate(-2deg);
-}
-.editorial-sailboat-mark img { display:block; width:100%; height:auto; }
 .photo-act .photo-copy {
   position:relative;
   z-index:5;
@@ -823,7 +744,6 @@ body { background:#0d262f; }
 /* Tablets use a broad portrait lead followed by a staggered three-image cadence. */
 @media (min-width:768px) and (max-width:1024px) {
   .editorial-inner { display:block; padding:clamp(54px,6vw,76px) clamp(34px,6vw,62px) clamp(92px,10vw,124px); }
-  .editorial-sailboat-mark { top:clamp(38px,5vw,58px); left:auto; right:clamp(28px,7vw,72px); width:clamp(136px,19vw,178px); opacity:.84; }
   .photo-act .photo-copy { max-width:520px; padding:0; }
   .photo-act .photo-copy h2 { font-size:clamp(66px,9.2vw,92px); }
   .photo-act .couple-names { font-size:clamp(42px,6vw,58px); }
@@ -841,7 +761,6 @@ body { background:#0d262f; }
 /* Mid-size phones retain overlaps but increase breathing room and text scale. */
 @media (min-width:481px) and (max-width:767px) {
   .editorial-inner { display:block; padding:50px clamp(24px,6vw,40px) 88px; }
-  .editorial-sailboat-mark { top:31px; left:auto; right:clamp(14px,4vw,26px); width:clamp(116px,27vw,152px); opacity:.82; }
   .photo-act .photo-copy { max-width:440px; padding:0; }
   .photo-act .photo-copy h2 { font-size:clamp(64px,13vw,84px); }
   .photo-act .couple-names { font-size:clamp(40px,8vw,51px); }
@@ -859,7 +778,6 @@ body { background:#0d262f; }
 /* 320–480px is a dedicated mobile composition, not a scaled desktop spread. */
 @media (max-width:480px) {
   .editorial-inner { display:block; padding:44px clamp(16px,5vw,22px) 74px; }
-  .editorial-sailboat-mark { top:25px; left:auto; right:2px; width:clamp(104px,30vw,132px); opacity:.8; }
   .photo-act .photo-copy { max-width:none; padding:0 2px; }
   .photo-act .photo-copy h2 { margin-bottom:19px; font-size:clamp(52px,16vw,72px); }
   .photo-act .wedding-intro { font-size:clamp(20px,6vw,25px); }
@@ -896,6 +814,4 @@ body { background:#0d262f; }
   .photo-lightbox { transition:none!important; animation:none!important; }
   .photo-act.reveal-ready [data-scroll-reveal]:not(.is-visible) { opacity:1!important; transform:none!important; clip-path:none!important; }
   .photo-act .act-photo:hover img { transform:none; }
-  .editorial-sailboat-mark { transform:rotate(-2deg)!important; }
-  .editorial-engraving { transform:rotate(var(--engraving-angle,0deg))!important; }
 }
