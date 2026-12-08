@@ -424,7 +424,7 @@ body { background:#0d262f; }
   [data-scroll-reveal] img { transform:none!important; }
 }
 
-/* Coastal stationery: one instance of each motif, positioned in free paper. */
+/* Coastal stationery: larger original motifs and spaced repetitions in free paper. */
 .editorial-elements { position:absolute; z-index:0; inset:0; overflow:hidden; pointer-events:none; }
 .editorial-engraving {
   position:absolute; display:block; visibility:hidden;
@@ -814,4 +814,11 @@ body { background:#0d262f; }
   .photo-lightbox { transition:none!important; animation:none!important; }
   .photo-act.reveal-ready [data-scroll-reveal]:not(.is-visible) { opacity:1!important; transform:none!important; clip-path:none!important; }
   .photo-act .act-photo:hover img { transform:none; }
+}
+
+/* Give the enlarged coastal prints room on narrow screens without changing photo sizes. */
+@media (max-width:767px) {
+  .editorial-spread-opening { margin-top:clamp(52px,12vw,72px); }
+  .photo-act .editorial-quote { margin-block:clamp(98px,23vw,120px); }
+  .editorial-inner { padding-bottom:clamp(105px,27vw,135px); }
 }

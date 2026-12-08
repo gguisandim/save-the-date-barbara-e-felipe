@@ -22,14 +22,14 @@ type EditorialPhoto = { key: PhotoKey; src: string; className: string; label: st
 function EditorialElements() {
   return (
     <div className="editorial-elements" aria-hidden="true">
-      {editorialEngravings.map(({ name, opacity }) => (
-        <span key={name} className={`editorial-engraving engraving-${name}`} style={{ opacity }}>
+      {editorialEngravings.map(({ id, name, opacity }) => (
+        <span key={id} className={`editorial-engraving engraving-${name}`} style={{ opacity }}>
           {name === "sailboat" ? (
             /* Preserve the custom BF mark; the original PNG has an embedded profile. */
             /* eslint-disable-next-line @next/next/no-img-element */
             <img src="/media/bf-sailboat.png" alt="" width={1576} height={1924} draggable="false" />
           ) : (
-            <Image src={`/media/editorial/${name}.webp`} alt="" fill sizes="(max-width: 767px) 25vw, 16vw" quality={88} />
+            <Image src={`/media/editorial/${name}.webp`} alt="" fill sizes="(max-width: 767px) 36vw, 21vw" quality={88} />
           )}
         </span>
       ))}
