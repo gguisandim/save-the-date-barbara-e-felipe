@@ -43,9 +43,9 @@ function xmlText(value: string) {
 }
 export function invitationXlsx(rows: AdminInvitation[]) {
   const values = invitationExportRows(rows);
-  const last = `I${values.length}`;
+  const last = `${String.fromCharCode(64 + values[0].length)}${values.length}`;
   const sheetRows = values.map((row, i) => `<row r="${i+1}"${i === 0 ? ' ht="23" customHeight="1"' : ''}>${row.map((v,j) => `<c r="${String.fromCharCode(65+j)}${i+1}" t="inlineStr"${i === 0 ? ' s="1"' : ''}><is><t xml:space="preserve">${xmlText(v)}</t></is></c>`).join('')}</row>`).join('');
-  const widths = [34, 14, 42, 12, 32, 26, 25, 9, 24].map((w,i) => `<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('');
+  const widths = [34, 21, 26, 42, 16, 30, 24, 25, 24, 24].map((w,i) => `<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('');
   return zip({
     '[Content_Types].xml': declaration + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
     '_rels/.rels': declaration + `<Relationships xmlns="${pkg}"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,

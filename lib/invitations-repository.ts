@@ -72,7 +72,7 @@ export async function listAdminInvitations(): Promise<AdminInvitation[]> {
     const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(row.iv, "base64"));
     decipher.setAuthTag(Buffer.from(row.auth_tag, "base64"));
     const address = JSON.parse(Buffer.concat([decipher.update(Buffer.from(row.encrypted_payload, "base64")), decipher.final()]).toString("utf8")) as InvitationAddress;
-    return { ...address, id: row.id, createdAt: new Date(row.created_at).toISOString() };
+    return { ...address, country: address.country ?? "BR", id: row.id, createdAt: new Date(row.created_at).toISOString() };
   });
 }
 

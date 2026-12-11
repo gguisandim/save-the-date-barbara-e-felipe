@@ -109,3 +109,9 @@ O script descriptografa os dados localmente e escreve `.data/convidados-<data>.c
 2. Na Vercel, crie a variável secreta `ADMIN_PASSWORD` em Production. Use uma senha aleatória forte (mínimo 16 caracteres; exemplo de geração: `node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"`). Preserve `INVITATION_DATA_KEY` original e `DATABASE_URL`.
 3. Publique o código e abra `/admin`. O painel exibe endereços cadastrados e totais por cidade e estado. As exportações privadas baixam CSV UTF-8 ou Excel (.xlsx). A coluna antiga `received_at`, se existir, não é utilizada nem removida. Não é um RSVP e não consulta transportadoras.
 4. Sessão de oito horas com cookie HttpOnly, SameSite Strict e Secure em produção; login limitado a cinco tentativas por IP e quarenta no total em 15 minutos, persistido no Neon. Trocar a senha invalida as sessões. Não compartilhe planilhas publicamente.
+
+### Endereços internacionais
+
+O formulário começa com a escolha do país (Brasil, Canadá ou Estados Unidos). O ViaCEP continua exclusivo do Brasil. Canadá solicita o endereço de rua completo (incluindo o número, quando aplicável), cidade, província/território e código postal alfanumérico; EUA solicitam o endereço de rua completo (incluindo o número, quando aplicável), cidade, estado e ZIP (5 dígitos ou ZIP+4). Unidade/apartamento é opcional. Nome completo é solicitado em todos os países. A validação de formato ocorre também no servidor; não verifica a existência física do endereço internacional.
+
+O país (`BR`, `CA`, `US`) integra o JSON criptografado em `encrypted_payload`. Não é necessária migração SQL ou alteração de variáveis de ambiente. Registros anteriores e clientes antigos sem campo país são interpretados como brasileiros. O painel e as exportações CSV/XLSX incluem o país e usam as colunas comuns de endereço.

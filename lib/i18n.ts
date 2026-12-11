@@ -61,6 +61,19 @@ export type TranslationDictionary = {
     titleLine1: string;
     titleLine2: string;
     description: string;
+    countryQuestion: string;
+    countryPlaceholder: string;
+    countryBrazil: string;
+    countryCanada: string;
+    countryUS: string;
+    internationalStreet: string;
+    internationalStreetPlaceholder: string;
+    unit: string;
+    unitPlaceholder: string;
+    province: string;
+    provincePlaceholder: string;
+    canadianPostalCode: string;
+    zipCode: string;
     fullName: string;
     fullNamePlaceholder: string;
     postalCode: string;
@@ -91,6 +104,10 @@ export type TranslationDictionary = {
     genericError: string;
   };
   validation: {
+    country: string;
+    province: string;
+    canadianPostalCode: string;
+    zipCode: string;
     fullName: string;
     cep: string;
     street: string;
@@ -149,8 +166,8 @@ export const translations: Record<Locale, TranslationDictionary> = {
       date: "7 de agosto de 2027",
       mapsLink: "Ver no Google Maps",
       weddingIntro: "para o casamento de",
-      quoteLine1: " ''você deságua em mim,",
-      quoteLine2: "e eu, oceano'' ",
+      quoteLine1: "(você deságua em mim,",
+      quoteLine2: "e eu, oceano)",
     },
     photos: {
       sunset: "Bárbara abraça Felipe no veleiro, junto ao mar",
@@ -173,6 +190,19 @@ export const translations: Record<Locale, TranslationDictionary> = {
       titleLine1: "Nosso convite",
       titleLine2: "está a caminho.",
       description: "Queremos que o nosso convite chegue até você. Preencha seus dados abaixo.",
+      countryQuestion: "Em qual país você reside?",
+      countryPlaceholder: "Selecione o país",
+      countryBrazil: "Brasil",
+      countryCanada: "Canadá",
+      countryUS: "Estados Unidos",
+      internationalStreet: "ENDEREÇO (RUA E NÚMERO)",
+      internationalStreetPlaceholder: "Ex.: 123 Main Street",
+      unit: "UNIDADE / APARTAMENTO (OPCIONAL)",
+      unitPlaceholder: "Ex.: Apt. 4B",
+      province: "PROVÍNCIA / TERRITÓRIO",
+      provincePlaceholder: "Selecione a província",
+      canadianPostalCode: "CÓDIGO POSTAL",
+      zipCode: "ZIP CODE",
       fullName: "NOME COMPLETO",
       fullNamePlaceholder: "Nome e sobrenome",
       postalCode: "CEP",
@@ -203,6 +233,10 @@ export const translations: Record<Locale, TranslationDictionary> = {
       genericError: "Não foi possível enviar seu endereço.",
     },
     validation: {
+      country: "Selecione o país onde você reside.",
+      province: "Selecione uma província ou território do Canadá.",
+      canadianPostalCode: "Informe um código postal canadense válido (ex.: K1A 0B1).",
+      zipCode: "Informe um ZIP Code válido (5 dígitos ou ZIP+4).",
       fullName: "Informe o nome completo.",
       cep: "Informe um CEP válido com 8 números.",
       street: "Informe a rua ou avenida.",
@@ -259,8 +293,8 @@ export const translations: Record<Locale, TranslationDictionary> = {
       date: "August 7, 2027",
       mapsLink: "View on Google Maps",
       weddingIntro: "for the wedding of",
-      quoteLine1: " ''você deságua em mim,",
-      quoteLine2: "e eu, oceano'' ",
+      quoteLine1: "(você deságua em mim,",
+      quoteLine2: "e eu, oceano)",
     },
     photos: {
       sunset: "Bárbara embraces Felipe on the sailboat by the sea",
@@ -283,6 +317,19 @@ export const translations: Record<Locale, TranslationDictionary> = {
       titleLine1: "Our invitation",
       titleLine2: "is on its way.",
       description: "We would love to send our wedding invitation to you. Please fill in your details below.",
+      countryQuestion: "Which country do you live in?",
+      countryPlaceholder: "Select your country",
+      countryBrazil: "Brazil",
+      countryCanada: "Canada",
+      countryUS: "United States",
+      internationalStreet: "STREET ADDRESS",
+      internationalStreetPlaceholder: "e.g. 123 Main Street",
+      unit: "UNIT / APT. (IF APPLICABLE)",
+      unitPlaceholder: "e.g. Apt. 4B",
+      province: "PROVINCE / TERRITORY",
+      provincePlaceholder: "Select province",
+      canadianPostalCode: "POSTAL CODE",
+      zipCode: "ZIP CODE",
       fullName: "FULL NAME",
       fullNamePlaceholder: "First and last name",
       postalCode: "POSTAL CODE",
@@ -313,6 +360,10 @@ export const translations: Record<Locale, TranslationDictionary> = {
       genericError: "We could not submit your address.",
     },
     validation: {
+      country: "Select the country you live in.",
+      province: "Select a Canadian province or territory.",
+      canadianPostalCode: "Enter a valid Canadian postal code (e.g. K1A 0B1).",
+      zipCode: "Enter a valid ZIP Code (5 digits or ZIP+4).",
       fullName: "Please enter your full name.",
       cep: "Please enter a valid 8-digit Brazilian postal code.",
       street: "Please enter your street address.",

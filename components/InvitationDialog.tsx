@@ -5,6 +5,10 @@ import { useI18n } from "@/components/I18nProvider";
 import { WEDDING_DATE } from "@/lib/event";
 import {
   BRAZILIAN_STATES,
+  CANADIAN_PROVINCES,
+  US_STATES,
+  isCountry,
+  type Country,
   validateInvitationAddress,
   type InvitationAddress,
 } from "@/lib/invitation";
@@ -12,7 +16,9 @@ import {
 type FormStatus = "idle" | "submitting" | "success" | "error";
 type FieldErrors = Partial<Record<keyof InvitationAddress, string>>;
 
-const INITIAL_FORM: InvitationAddress = {
+type AddressForm = Omit<InvitationAddress, "country"> & { country: Country | "" };
+const INITIAL_FORM: AddressForm = {
+  country: "",
   fullName: "",
   cep: "",
   street: "",
@@ -35,6 +41,7 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
   const [status, setStatus] = useState<FormStatus>("idle");
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState("");
+  const lookupVersion = useRef(0);
   const [cepStatus, setCepStatus] = useState<"idle" | "loading" | "found" | "error">("idle");
 
   useEffect(() => {
@@ -53,7 +60,7 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
 
   useEffect(() => {
     if (status !== "error" || Object.keys(errors).length === 0) return;
-    const validation = validateInvitationAddress({ ...form, cep: form.cep.replace(/\D/g, "") }, locale);
+    const validation = validateInvitationAddress(form, locale);
     if (!validation.success) setErrors(validation.errors);
     setMessage(t.form.reviewFields);
     // The locale change is the only trigger: typed values must remain untouched.
@@ -62,24 +69,42 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
 
   const update = (event: ChangeEvent<HTMLInputElement | HTMLSelectElement>) => {
     const key = event.target.name as keyof InvitationAddress;
-    const value = key === "cep" ? formatCep(event.target.value) : event.target.value;
+    if (key === "country") {
+      const country = isCountry(event.target.value) ? event.target.value : "";
+      lookupVersion.current++;
+      setForm(current => ({ ...INITIAL_FORM, fullName: current.fullName, country }));
+      setErrors({});
+      setMessage("");
+      setCepStatus("idle");
+      setStatus("idle");
+      return;
+    }
+    if (key === "cep") {
+      lookupVersion.current++;
+      setCepStatus("idle");
+    }
+    const value = key === "cep" && form.country === "BR" ? formatCep(event.target.value)
+      : key === "cep" && form.country === "CA" ? event.target.value.toUpperCase() : event.target.value;
     setForm((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: undefined }));
     if (status === "error") setStatus("idle");
   };
 
   const lookupCep = async () => {
+    if (form.country !== "BR") return;
     const cep = form.cep.replace(/\D/g, "");
     if (cep.length !== 8) {
       setCepStatus("idle");
       return;
     }
+    const version = ++lookupVersion.current;
     setCepStatus("loading");
     try {
       const response = await fetch(`https://viacep.com.br/ws/${cep}/json/`, { signal: AbortSignal.timeout(7000) });
       const address = await response.json();
       if (!response.ok || address.erro) throw new Error("CEP não encontrado");
-      setForm((current) => ({
+      if (version !== lookupVersion.current) return;
+      setForm((current) => current.country !== "BR" || current.cep.replace(/\D/g, "") !== cep ? current : ({
         ...current,
         street: address.logradouro || current.street,
         neighborhood: address.bairro || current.neighborhood,
@@ -89,7 +114,7 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
       }));
       setCepStatus("found");
     } catch {
-      setCepStatus("error");
+      if (version === lookupVersion.current) setCepStatus("error");
     }
   };
 
@@ -100,10 +125,7 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
     setMessage("");
     const formElement = event.currentTarget;
     const company = new FormData(formElement).get("company")?.toString() || "";
-    const validation = validateInvitationAddress({
-      ...form,
-      cep: form.cep.replace(/\D/g, ""),
-    }, locale);
+    const validation = validateInvitationAddress(form, locale);
 
     if (!validation.success) {
       setErrors(validation.errors);
@@ -127,6 +149,7 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
         setErrors(result.fields || {});
         throw new Error(result.message || t.form.genericError);
       }
+      lookupVersion.current++;
       setStatus("success");
       setForm(INITIAL_FORM);
     } catch (error) {
@@ -137,6 +160,7 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
 
   const close = () => {
     if (status === "submitting") return;
+    lookupVersion.current++;
     setStatus("idle");
     setErrors({});
     setMessage("");
@@ -170,10 +194,24 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
               <p>{t.form.description}</p>
             </header>
             <form className="address-form" onSubmit={submit} noValidate>
+              <label className={`form-field ${errors.country ? "has-error" : ""}`}>
+                <span>{t.form.countryQuestion}</span>
+                <select id="invitation-country" name="country" autoComplete="country" value={form.country}
+                  onChange={update} required disabled={status === "submitting"}
+                  aria-invalid={Boolean(errors.country)} aria-describedby={errors.country ? "invitation-country-error" : undefined}>
+                  <option value="">{t.form.countryPlaceholder}</option>
+                  <option value="BR">{t.form.countryBrazil}</option>
+                  <option value="CA">{t.form.countryCanada}</option>
+                  <option value="US">{t.form.countryUS}</option>
+                </select>
+                {errors.country && <small id="invitation-country-error">{errors.country}</small>}
+              </label>
               <div className="honeypot" aria-hidden="true">
                 <label>Empresa<input name="company" tabIndex={-1} autoComplete="off" /></label>
               </div>
+              {form.country && <>
               <Field label={t.form.fullName} placeholder={t.form.fullNamePlaceholder} name="fullName" value={form.fullName} error={errors.fullName} onChange={update} autoComplete="name" />
+              {form.country === "BR" ? <>
               <div className="form-grid form-grid-cep">
                 <Field label={t.form.postalCode} placeholder={t.form.postalCodePlaceholder} name="cep" value={form.cep} error={errors.cep} onChange={update} onBlur={lookupCep} inputMode="numeric" autoComplete="postal-code" />
                 <p className={`cep-feedback cep-${cepStatus}`} aria-live="polite">
@@ -208,11 +246,27 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
                   {errors.state && <small id="invitation-state-error">{errors.state}</small>}
                 </label>
               </div>
+              </> : <>
+                <Field label={t.form.internationalStreet} placeholder={t.form.internationalStreetPlaceholder} name="street" value={form.street} error={errors.street} onChange={update} autoComplete="address-line1" />
+                <Field label={t.form.unit} placeholder={t.form.unitPlaceholder} name="complement" value={form.complement} error={errors.complement} onChange={update} autoComplete="address-line2" required={false} />
+                <Field label={t.form.city} placeholder={locale === "en" ? "City" : "Cidade"} name="city" value={form.city} error={errors.city} onChange={update} autoComplete="address-level2" />
+                <label className={`form-field ${errors.state ? "has-error" : ""}`}>
+                  <span>{form.country === "CA" ? t.form.province : t.form.state}</span>
+                  <select id="invitation-state" name="state" value={form.state} onChange={update} autoComplete="address-level1" required
+                    aria-invalid={Boolean(errors.state)} aria-describedby={errors.state ? "invitation-state-error" : undefined}>
+                    <option value="">{form.country === "CA" ? t.form.provincePlaceholder : (locale === "en" ? "Select state" : "Selecione o estado")}</option>
+                    {Object.entries(form.country === "CA" ? CANADIAN_PROVINCES : US_STATES).map(([code, name]) => <option key={code} value={code}>{name} ({code})</option>)}
+                  </select>
+                  {errors.state && <small id="invitation-state-error">{errors.state}</small>}
+                </label>
+                <Field label={form.country === "CA" ? t.form.canadianPostalCode : t.form.zipCode} placeholder={form.country === "CA" ? "K1A 0B1" : "02108-1234"} name="cep" value={form.cep} error={errors.cep} onChange={update} autoComplete="postal-code" />
+              </>}
               {status === "error" && <p className="form-error" role="alert">{message}</p>}
               <button className="submit-address" type="submit" disabled={status === "submitting"} aria-busy={status === "submitting"}>
                 <span>{status === "submitting" ? t.form.submitting : t.form.submit}</span>
                 <span className="button-rule" aria-hidden="true" />
               </button>
+              </>}
               <p className="form-disclaimer">{t.form.disclaimer}</p>
             </form>
           </>
