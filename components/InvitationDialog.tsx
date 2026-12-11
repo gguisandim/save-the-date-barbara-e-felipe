@@ -111,7 +111,7 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
         neighborhood: address.bairro || current.neighborhood,
         city: address.localidade || current.city,
         state: address.uf || current.state,
-        complement: current.complement || address.complemento || "",
+        complement: current.complement,
       }));
       setCepStatus("found");
     } catch {
