@@ -68,7 +68,7 @@ A trilha usa `public/media/oceano-instrumental.m4a`, áudio instrumental enviado
 
 ## Data e local do evento
 
-Edite `lib/event.ts`. A data oficial é 07 de agosto de 2026 e o local é Casa Cachoeiri, Av. Farol Velho s/n, Ilha do Ataláia, Salinópolis/PA, Farol Velho, CEP 68.721-000. Como o horário da cerimônia não foi informado, a contagem regressiva usa provisoriamente 00h00 em `America/Belem`; esse identificador IANA representa o fuso horário regional, não o local do casamento.
+Edite `lib/event.ts`. A data oficial é 07 de agosto de 2027 e o local é Casa Cachoeiri, Av. Farol Velho s/n, Ilha do Ataláia, Salinópolis/PA, Farol Velho. Como o horário da cerimônia não foi informado, a contagem regressiva usa provisoriamente 00h00 em `America/Belem`; esse identificador IANA representa o fuso horário regional, não o local do casamento.
 
 ## Validação visual
 

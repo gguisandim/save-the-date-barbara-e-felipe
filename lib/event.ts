@@ -6,11 +6,11 @@
 export const WEDDING_DATE = {
   day: "07",
   monthLabel: "AGOSTO",
-  year: "2026",
-  longLabel: "07 de agosto de 2026",
-  numericLabel: "07.08.2026",
+  year: "2027",
+  longLabel: "07 de agosto de 2027",
+  numericLabel: "07.08.2027",
   timeZone: "America/Belem",
-  dateISO: "2026-08-07T00:00:00-03:00",
+  dateISO: "2027-08-07T00:00:00-03:00",
 } as const;
 
 /** Única fonte de verdade para as duas mídias visuais da abertura. */
@@ -21,7 +21,7 @@ export const OCEAN_MEDIA = {
 } as const;
 
 const venueName = "Casa Cachoeiri";
-const venueLocation = "Av. Farol Velho s/n, Ilha do Ataláia, Salinópolis/PA, Farol Velho, CEP 68.721-000";
+const venueLocation = "Av. Farol Velho s/n, Ilha do Ataláia, Salinópolis/PA, Farol Velho";
 
 export const EVENT = {
   names: "Bárbara & Felipe",

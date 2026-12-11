@@ -212,7 +212,6 @@ export function EditorialStory() {
             <span className="venue-details">
               <strong>{EVENT.venueName}</strong>
               <small>{EVENT.venueLocation}</small>
-              <small>{t.event.venueReference}</small>
               <a className="venue-map-link" href={EVENT.venueMapsUrl} target="_blank" rel="noopener noreferrer">{t.event.mapsLink} <span aria-hidden="true">↗</span></a>
             </span>
           </div>

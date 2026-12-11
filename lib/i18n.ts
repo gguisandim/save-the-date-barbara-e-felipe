@@ -35,7 +35,6 @@ export type TranslationDictionary = {
   event: {
     sectionLabel: string;
     date: string;
-    venueReference: string;
     mapsLink: string;
     weddingIntro: string;
     quoteLine1: string;
@@ -147,8 +146,7 @@ export const translations: Record<Locale, TranslationDictionary> = {
     },
     event: {
       sectionLabel: "Save the Date de Bárbara e Felipe",
-      date: "7 de agosto de 2026",
-      venueReference: "Lado esquerdo da primeira rampa de descida para a praia.",
+      date: "7 de agosto de 2027",
       mapsLink: "Ver no Google Maps",
       weddingIntro: "para o casamento de",
       quoteLine1: "(você deságua em mim,",
@@ -258,8 +256,7 @@ export const translations: Record<Locale, TranslationDictionary> = {
     },
     event: {
       sectionLabel: "Bárbara and Felipe's Save the Date",
-      date: "August 7, 2026",
-      venueReference: "On the left of the first ramp down to the beach.",
+      date: "August 7, 2027",
       mapsLink: "View on Google Maps",
       weddingIntro: "for the wedding of",
       quoteLine1: "(você deságua em mim,",
