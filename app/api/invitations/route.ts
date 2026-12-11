@@ -72,7 +72,7 @@ export async function POST(request: NextRequest) {
   try {
     const ipHash = hashClientAddress(clientAddress);
     const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-    const saved = saveInvitationWithRateLimit(
+    const saved = await saveInvitationWithRateLimit(
       validation.data,
       ipHash,
       oneHourAgo,
@@ -82,8 +82,9 @@ export async function POST(request: NextRequest) {
       return errorResponse(messages.rateLimit, 429);
     }
     return NextResponse.json({ ok: true }, { status: 201 });
-  } catch (error) {
-    console.error("Invitation persistence failed", error);
+  } catch {
+    // Never log personal data, query parameters or connection credentials.
+    console.error("Invitation persistence failed");
     return errorResponse(messages.persistence, 500);
   }
 }

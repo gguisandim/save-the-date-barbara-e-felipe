@@ -13,9 +13,11 @@
     "qa:editorial": "node scripts/editorial_visual_qa.mjs",
     "qa:security": "node scripts/security_qa.mjs",
     "test:opening": "node --experimental-strip-types --test scripts/opening-probe.test.mjs",
-    "qa:opening": "node scripts/opening_qa.mjs"
+    "qa:opening": "node scripts/opening_qa.mjs",
+    "export:invitations": "node scripts/export_invitations.mjs"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.1.0",
     "next": "^15.5.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0"

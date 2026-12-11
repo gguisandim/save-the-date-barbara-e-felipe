@@ -1,7 +1,11 @@
-import { DatabaseSync } from "node:sqlite";
+import { neon } from "@neondatabase/serverless";
+import { existsSync } from "node:fs";
+if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
 const baseUrl = process.env.QA_URL || "http://localhost:3100";
-const databasePath = process.env.QA_DB_PATH || ".data/qa-invitations.sqlite";
+const databaseUrl = process.env.QA_DATABASE_URL;
+if (!databaseUrl) throw new Error("Set QA_DATABASE_URL to the test database used by the app.");
+const sql = neon(databaseUrl);
 const endpoint = new URL("/api/invitations", baseUrl);
 
 const request = (body, origin) => fetch(endpoint, {
@@ -17,8 +21,7 @@ const oversized = await request(
   baseUrl,
 );
 
-const database = new DatabaseSync(databasePath, { readOnly: true });
-const storage = database.prepare(`
+const [storage] = await sql`
   SELECT
     COUNT(*) AS records,
     MIN(LENGTH(encrypted_payload)) AS shortest_ciphertext,
@@ -31,8 +34,7 @@ const storage = database.prepare(`
     ) AS plaintext_matches,
     SUM(CASE WHEN iv = '' OR auth_tag = '' THEN 1 ELSE 0 END) AS missing_crypto_metadata
   FROM invitation_addresses
-`).get();
-database.close();
+`;
 
 const result = {
   responses: {
@@ -46,7 +48,7 @@ const result = {
 if (invalid.status !== 422 || crossOrigin.status !== 403 || oversized.status !== 413) {
   throw new Error(`Unexpected API security result: ${JSON.stringify(result.responses)}`);
 }
-if (!storage.records || storage.plaintext_matches || storage.missing_crypto_metadata) {
+if (!Number(storage.records) || Number(storage.plaintext_matches) || Number(storage.missing_crypto_metadata)) {
   throw new Error(`Unexpected storage result: ${JSON.stringify(storage)}`);
 }
 

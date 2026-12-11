@@ -6,7 +6,7 @@ O conteúdo possui traduções editoriais próprias para português brasileiro e
 
 ## Executar localmente
 
-Requer Node.js 22 ou superior, pois a persistência utiliza o módulo nativo `node:sqlite`.
+Requer Node.js 22 ou superior e usa o driver HTTP oficial do Neon para PostgreSQL.
 
 ```bash
 npm install
@@ -25,7 +25,7 @@ npm run start
 Copie `.env.example` para `.env.local` em desenvolvimento ou configure as mesmas variáveis no ambiente de hospedagem:
 
 ```env
-INVITATIONS_DB_PATH=/caminho/em/volume-persistente/invitations.sqlite
+DATABASE_URL=postgresql://usuario:senha@host/banco?sslmode=require
 INVITATION_DATA_KEY=chave-base64-de-32-bytes
 NEXT_PUBLIC_SITE_URL=https://seu-dominio.com.br
 ```
@@ -36,16 +36,16 @@ Gere a chave de criptografia com:
 node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 ```
 
-- `INVITATION_DATA_KEY` é obrigatória em produção. Nunca a versione.
-- `INVITATIONS_DB_PATH` deve apontar para um volume persistente com backup. O padrão local é `.data/invitations.sqlite`.
+- `INVITATION_DATA_KEY` é obrigatória para gravar ou exportar registros, inclusive localmente. Nunca a versione; mantenha a chave original.
+- `DATABASE_URL` é obrigatória para a persistência e é configurada automaticamente pela integração Neon/Vercel. Use um banco de teste separado para desenvolvimento.
 - `NEXT_PUBLIC_SITE_URL` define a URL absoluta usada nos metadados sociais.
-- Em desenvolvimento, se não houver chave, o projeto cria uma chave local privada em `.data/development.key`.
+- Não configure credenciais de produção no navegador, nem prefixe segredos com `NEXT_PUBLIC_`.
 
 ## Persistência e privacidade
 
-Os endereços são gravados em SQLite fora da pasta pública. Cada payload é criptografado com AES-256-GCM e IV aleatório; o banco guarda apenas o conteúdo cifrado, metadados técnicos e um hash irreversível do endereço de rede usado para limitar abuso. A API expõe somente `POST /api/invitations`: não existe rota pública de listagem ou leitura.
+Os endereços são gravados no PostgreSQL do Neon. Cada payload é criptografado com AES-256-GCM e IV aleatório; o banco guarda apenas o conteúdo cifrado, metadados técnicos e um hash irreversível do endereço de rede usado para limitar abuso. A API expõe somente `POST /api/invitations`: não existe rota pública de listagem ou leitura.
 
-O formulário valida os campos no navegador e o endpoint repete a validação no servidor. A API limita o corpo real da requisição, verifica a origem, usa campo-isca contra robôs e aplica limite de cinco envios por hora por hash. A verificação do limite e a gravação acontecem sob a mesma transação SQLite. Para consultar ou exportar os dados, crie uma ferramenta administrativa autenticada fora da área pública — não adicione uma rota GET sem controle de acesso.
+O formulário valida os campos no navegador e o endpoint repete a validação no servidor. A API limita o corpo real da requisição, verifica a origem, usa campo-isca contra robôs e aplica limite de cinco envios por hora por hash. A verificação do limite e a gravação acontecem na mesma transação PostgreSQL com trava consultiva por hash (Read Committed). Não há rota pública de consulta.
 
 ## Fotografias
 
@@ -64,7 +64,7 @@ A abertura utiliza somente os dois vídeos principais da Pexels, centralizados e
 
 A tela de carregamento usa o veleiro original animado. O conteúdo fica bloqueado até o vídeo estar reproduzindo e seu relógio avançar pelo menos 120 ms. Se o autoplay for bloqueado, aparece um botão para iniciar a experiência; após 15 segundos de espera, aparece a opção de tentar novamente. Não há liberação automática com o vídeo parado. Para `prefers-reduced-motion`, a abertura estática permanece disponível por acessibilidade.
 
-A trilha usa `public/media/oceano-instrumental.m4a`, áudio instrumental enviado pelo usuário (AAC, aproximadamente 4min42s). O player pré-carrega a música e tenta iniciar assim que o vídeo estiver em reprodução, antes de liberar a abertura. Se o navegador bloquear áudio automático, o carregador oferece “Entrar com música”; o clique chama `play()` diretamente, sem perder a autorização do gesto. Há uma opção explícita para continuar sem música em caso de bloqueio ou falha. A trilha permanece em loop durante a rolagem, sem misturar o antigo som de praia. O vídeo fica mudo e o controle permite desligar ou religar a música. O áudio inicia sem fade a partir de volume zero; em iOS prevalece o volume do dispositivo.
+A trilha usa `public/media/oceano-instrumental.m4a`, áudio instrumental enviado pelo usuário (AAC, aproximadamente 4min42s). O player pré-carrega a música e tenta iniciar assim que o vídeo estiver em reprodução, antes de liberar a abertura. Se o navegador bloquear áudio automático, o carregador oferece “Entrar com música”; o clique chama `play()` diretamente, sem perder a autorização do gesto. A trilha permanece em loop durante a rolagem, sem misturar o antigo som de praia. O vídeo fica mudo e o controle permite desligar ou religar a música. O áudio inicia sem fade a partir de volume zero; em iOS prevalece o volume do dispositivo.
 
 ## Data e local do evento
 
@@ -81,5 +81,24 @@ O site respeita `prefers-reduced-motion` e mantém a trilha musical ativa durant
 Com a aplicação de QA em execução, a auditoria de respostas da API e do conteúdo cifrado pode ser repetida com:
 
 ```bash
-QA_URL=http://localhost:3100 QA_DB_PATH=.data/qa-invitations.sqlite npm run qa:security
+QA_URL=http://localhost:3100 QA_DATABASE_URL=<url-do-banco-de-teste> npm run qa:security
 ```
+
+## Publicação na Vercel com Neon
+
+1. Confirme `DATABASE_URL`, `INVITATION_DATA_KEY` e `NEXT_PUBLIC_SITE_URL` em Production.
+2. Execute `sql/001_invitation_addresses.sql` no SQL Editor do Neon, na mesma branch/banco da conexão de produção. Se já criou a tabela com esse SQL, não precisa repetir.
+3. Execute `npm install`, `npm run lint` e `npm run build`; faça commit do código e do lockfile, sem arquivos de ambiente, e publique.
+4. Envie um formulário fictício e verifique `SELECT COUNT(*) FROM invitation_addresses;` no Neon. Uma resposta HTTP 201 deve acrescentar um registro cifrado. Exclua registros de teste identificados pelo ID.
+
+A migração troca o armazenamento, mas não importa registros SQLite antigos automaticamente. O QA de segurança exige um banco de teste com pelo menos um envio fictício já registrado. Não compartilhe a branch de produção com os previews que receberão testes.
+
+## Exportação privada dos convidados
+
+No computador autorizado, configure `DATABASE_URL` (banco a exportar) e a chave ORIGINAL `INVITATION_DATA_KEY` em `.env.local`, que é ignorado pelo Git. Obtenha a URL no Neon e a chave em seu gerenciador de senhas. Execute:
+
+```bash
+npm run export:invitations
+```
+
+O script descriptografa os dados localmente e escreve `.data/convidados-<data>.csv` (pasta ignorada pelo Git), com separador `;` e BOM UTF-8. Não há endpoint administrativo público. Proteja o CSV, que contém dados pessoais em texto claro. Não publique o arquivo.
