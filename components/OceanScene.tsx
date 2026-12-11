@@ -14,6 +14,7 @@ import { EditorialStory, InvitationAct } from "@/components/EditorialStory";
 import { OpeningLoader } from "@/components/OpeningLoader";
 import { useOpeningVideo } from "@/components/useOpeningVideo";
 import { EVENT, OCEAN_MEDIA } from "@/lib/event";
+import { createPlaybackProbe } from "@/lib/opening-video";
 
 function WaveIcon({ active }: { active: boolean }) {
   return (
@@ -36,6 +37,7 @@ export function OceanScene() {
   const audioAttemptRef = useRef(0);
   const audioPendingRef = useRef(false);
   const audioDeadlineRef = useRef<number | undefined>(undefined);
+  const audioProbeTimerRef = useRef<number | undefined>(undefined);
   const [videoSrc, setVideoSrc] = useState<string | null>(null);
 
   // Select explicitly: some browsers do not honor media on video sources.
@@ -52,8 +54,7 @@ export function OceanScene() {
   const [audioOn, setAudioOn] = useState(false);
   const [audioStatus, setAudioStatus] = useState<"idle" | "loading" | "playing" | "blocked" | "error">("idle");
   const [hasEntered, setHasEntered] = useState(false);
-  const [skipAudio, setSkipAudio] = useState(false);
-  const experienceReady = opening.ready && (hasEntered || audioOn || skipAudio);
+  const experienceReady = opening.ready && (hasEntered || audioOn);
   const openingState = experienceReady ? "ready" : opening.ready
     ? (audioStatus === "blocked" ? "audio-blocked" : audioStatus === "error" ? "audio-error" : "audio-loading")
     : opening.state;
@@ -71,14 +72,10 @@ export function OceanScene() {
   const startAudio = useCallback((force = false) => {
     const audio = audioRef.current;
     if (!audio || userMutedRef.current) return;
-    if (!audio.paused && !audioPendingRef.current && audio.readyState >= 2) {
-      setAudioOn(true);
-      setAudioStatus("playing");
-      return;
-    }
     if (audioPendingRef.current && !force) return;
     const attempt = ++audioAttemptRef.current;
     window.clearTimeout(audioDeadlineRef.current);
+    window.clearTimeout(audioProbeTimerRef.current);
     audioPendingRef.current = true;
     setAudioStatus("loading");
     // Do not start at volume zero: iOS does not reliably support scripted volume ramps.
@@ -88,6 +85,7 @@ export function OceanScene() {
     const fail = (error: unknown) => {
       if (attempt !== audioAttemptRef.current) return;
       window.clearTimeout(audioDeadlineRef.current);
+      window.clearTimeout(audioProbeTimerRef.current);
       audioPendingRef.current = false;
       setAudioOn(false);
       setAudioStatus(error instanceof DOMException && error.name === "NotAllowedError" ? "blocked" : "error");
@@ -95,6 +93,7 @@ export function OceanScene() {
     audioDeadlineRef.current = window.setTimeout(() => {
       if (attempt !== audioAttemptRef.current) return;
       ++audioAttemptRef.current;
+      window.clearTimeout(audioProbeTimerRef.current);
       audioPendingRef.current = false;
       audio.pause();
       setAudioOn(false);
@@ -104,15 +103,19 @@ export function OceanScene() {
     try {
       void audio.play().then(() => {
         if (attempt !== audioAttemptRef.current || userMutedRef.current) return;
-        window.clearTimeout(audioDeadlineRef.current);
-        audioPendingRef.current = false;
-        if (audio.paused || audio.muted) {
-          setAudioOn(false);
-          setAudioStatus("blocked");
-          return;
-        }
-        setAudioOn(true);
-        setAudioStatus("playing");
+        const probe = createPlaybackProbe();
+        const checkPlayback = () => {
+          if (attempt !== audioAttemptRef.current || userMutedRef.current) return;
+          if (!audio.muted && audio.volume > 0 && probe.sample(audio)) {
+            window.clearTimeout(audioDeadlineRef.current);
+            audioPendingRef.current = false;
+            setAudioOn(true);
+            setAudioStatus("playing");
+            return;
+          }
+          audioProbeTimerRef.current = window.setTimeout(checkPlayback, 80);
+        };
+        checkPlayback();
       }).catch(fail);
     } catch (error) { fail(error); }
   }, []);
@@ -125,20 +128,22 @@ export function OceanScene() {
     if (experienceReady) setHasEntered(true);
   }, [experienceReady]);
 
-  useEffect(() => () => window.clearTimeout(audioDeadlineRef.current), []);
+  useEffect(() => () => {
+    ++audioAttemptRef.current;
+    audioPendingRef.current = false;
+    window.clearTimeout(audioDeadlineRef.current);
+    window.clearTimeout(audioProbeTimerRef.current);
+  }, []);
 
   const stopAudio = () => {
     userMutedRef.current = true;
     ++audioAttemptRef.current;
     window.clearTimeout(audioDeadlineRef.current);
+    window.clearTimeout(audioProbeTimerRef.current);
     audioPendingRef.current = false;
     audioRef.current?.pause();
     setAudioOn(false);
     setAudioStatus("idle");
-  };
-  const enterWithoutAudio = () => {
-    stopAudio();
-    setSkipAudio(true);
   };
   const retryOpening = () => {
     userMutedRef.current = false;
@@ -169,7 +174,7 @@ export function OceanScene() {
 
   return (
     <>
-    <OpeningLoader state={openingState} onRetry={retryOpening} onSkipAudio={enterWithoutAudio} />
+    <OpeningLoader state={openingState} onRetry={retryOpening} />
     <main className="experience-shell" data-opening-state={openingState} inert={!experienceReady} aria-busy={!experienceReady}>
       <section
         className="experience-scene hero"
@@ -243,7 +248,7 @@ export function OceanScene() {
         loop
         preload="auto"
         onPlaying={() => {
-          if (!userMutedRef.current && !audioPendingRef.current && !audioRef.current?.paused) {
+          if (hasEntered && !userMutedRef.current && !audioPendingRef.current && !audioRef.current?.paused) {
             setAudioOn(true);
             setAudioStatus("playing");
           }
@@ -258,6 +263,7 @@ export function OceanScene() {
           if (userMutedRef.current) return;
           ++audioAttemptRef.current;
           window.clearTimeout(audioDeadlineRef.current);
+          window.clearTimeout(audioProbeTimerRef.current);
           audioPendingRef.current = false;
           setAudioStatus("error");
           setAudioOn(false);

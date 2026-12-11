@@ -209,7 +209,12 @@ export function EditorialStory() {
           <p className="couple-names">{EVENT.names}</p>
           <div className="event-details">
             <span className="wedding-date-emphasis">{t.event.date}</span>
-            <span className="venue-details"><strong>{EVENT.venueName}</strong><small>{EVENT.venueLocation}</small></span>
+            <span className="venue-details">
+              <strong>{EVENT.venueName}</strong>
+              <small>{EVENT.venueLocation}</small>
+              <small>{t.event.venueReference}</small>
+              <a className="venue-map-link" href={EVENT.venueMapsUrl} target="_blank" rel="noopener noreferrer">{t.event.mapsLink} <span aria-hidden="true">↗</span></a>
+            </span>
           </div>
         </header>
 

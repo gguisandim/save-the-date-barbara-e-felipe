@@ -4,13 +4,13 @@
  * meia-noite no fuso horário America/Belem (UTC-03:00).
  */
 export const WEDDING_DATE = {
-  day: "08",
+  day: "07",
   monthLabel: "AGOSTO",
-  year: "2027",
-  longLabel: "08 de agosto de 2027",
-  numericLabel: "08.08.2027",
+  year: "2026",
+  longLabel: "07 de agosto de 2026",
+  numericLabel: "07.08.2026",
   timeZone: "America/Belem",
-  dateISO: "2027-08-08T00:00:00-03:00",
+  dateISO: "2026-08-07T00:00:00-03:00",
 } as const;
 
 /** Única fonte de verdade para as duas mídias visuais da abertura. */
@@ -20,10 +20,14 @@ export const OCEAN_MEDIA = {
   desktop: "https://videos.pexels.com/video-files/30970653/13239312_1920_1080_30fps.mp4",
 } as const;
 
+const venueName = "Casa Cachoeiri";
+const venueLocation = "Av. Farol Velho s/n, Ilha do Ataláia, Salinópolis/PA, Farol Velho, CEP 68.721-000";
+
 export const EVENT = {
   names: "Bárbara & Felipe",
-  venueName: "Casa Cachoeiri",
-  venueLocation: "Salinas, Pará, Brasil",
+  venueName,
+  venueLocation,
+  venueMapsUrl: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${venueName}, ${venueLocation}, Brasil`)}`,
   ...WEDDING_DATE,
 } as const;
 

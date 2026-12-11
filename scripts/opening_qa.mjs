@@ -28,6 +28,7 @@ try {
     assert.equal(await page.locator('.experience-shell').getAttribute('data-opening-state'),'loading');
     assert.equal(await page.locator('.experience-shell').evaluate(e=>e.inert),true);
     release();
+    assert.equal(await page.locator(".opening-loader-silent").count(), 0);
     if(width === 390) {
       await page.locator('.opening-loader[data-state="audio-blocked"]').waitFor();
       assert.equal(await page.locator('.experience-shell').evaluate(e=>e.inert),true);

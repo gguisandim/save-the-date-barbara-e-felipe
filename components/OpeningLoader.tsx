@@ -5,7 +5,7 @@ import type { OpeningState } from "@/components/useOpeningVideo";
 
 type LoaderState = OpeningState | "audio-loading" | "audio-blocked" | "audio-error";
 
-export function OpeningLoader({ state, onRetry, onSkipAudio }: { state: LoaderState; onRetry: () => void; onSkipAudio: () => void }) {
+export function OpeningLoader({ state, onRetry }: { state: LoaderState; onRetry: () => void }) {
   const { t } = useI18n();
   const ready = state === "ready";
   const audioAction = state === "audio-blocked" || state === "audio-error";
@@ -28,7 +28,6 @@ export function OpeningLoader({ state, onRetry, onSkipAudio }: { state: LoaderSt
           <p>{state === "audio-blocked" ? t.loading.audioBlocked : state === "audio-error" ? t.loading.audioError : state === "blocked" ? t.loading.blocked : state === "retry" ? t.loading.slow : t.loading.preparing}</p>
         </div>
         {needsAction && <button className="opening-loader-retry" type="button" onClick={onRetry}>{audioAction ? t.loading.startMusic : state === "blocked" ? t.loading.startMusic : t.loading.retry}</button>}
-        {audioAction && <button className="opening-loader-silent" type="button" onClick={onSkipAudio}>{t.loading.withoutMusic}</button>}
         {!needsAction && <div className="opening-loader-indicator" aria-hidden="true"><span /></div>}
       </div>
     </div>

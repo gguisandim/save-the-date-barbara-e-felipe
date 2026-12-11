@@ -19,7 +19,6 @@ export type TranslationDictionary = {
     audioBlocked: string;
     audioError: string;
     startMusic: string;
-    withoutMusic: string;
   };
   countdown: {
     days: string;
@@ -36,6 +35,8 @@ export type TranslationDictionary = {
   event: {
     sectionLabel: string;
     date: string;
+    venueReference: string;
+    mapsLink: string;
     weddingIntro: string;
     quoteLine1: string;
     quoteLine2: string;
@@ -131,7 +132,6 @@ export const translations: Record<Locale, TranslationDictionary> = {
       audioBlocked: "Toque para começar nossa história com música.",
       audioError: "A música está demorando a iniciar.",
       startMusic: "Entrar com música",
-      withoutMusic: "Continuar sem música",
     },
     countdown: {
       days: "DIAS",
@@ -147,7 +147,9 @@ export const translations: Record<Locale, TranslationDictionary> = {
     },
     event: {
       sectionLabel: "Save the Date de Bárbara e Felipe",
-      date: "8 de agosto de 2027",
+      date: "7 de agosto de 2026",
+      venueReference: "Lado esquerdo da primeira rampa de descida para a praia.",
+      mapsLink: "Ver no Google Maps",
       weddingIntro: "para o casamento de",
       quoteLine1: "(você deságua em mim,",
       quoteLine2: "e eu, oceano)",
@@ -241,7 +243,6 @@ export const translations: Record<Locale, TranslationDictionary> = {
       audioBlocked: "Tap to begin our story with music.",
       audioError: "The music is taking longer to start.",
       startMusic: "Enter with music",
-      withoutMusic: "Continue without music",
     },
     countdown: {
       days: "DAYS",
@@ -257,7 +258,9 @@ export const translations: Record<Locale, TranslationDictionary> = {
     },
     event: {
       sectionLabel: "Bárbara and Felipe's Save the Date",
-      date: "August 8, 2027",
+      date: "August 7, 2026",
+      venueReference: "On the left of the first ramp down to the beach.",
+      mapsLink: "View on Google Maps",
       weddingIntro: "for the wedding of",
       quoteLine1: "(você deságua em mim,",
       quoteLine2: "e eu, oceano)",
