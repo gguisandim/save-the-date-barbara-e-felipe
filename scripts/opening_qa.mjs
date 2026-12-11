@@ -10,8 +10,10 @@ try {
     const page = await browser.newPage({ viewport: {width,height}, reducedMotion: 'no-preference' });
     if(width === 390) await page.addInitScript(() => {
       const play = HTMLMediaElement.prototype.play;
+      let audioGestureReceived = false;
+      window.addEventListener('pointerdown', () => { audioGestureReceived = true; }, { capture: true });
       HTMLMediaElement.prototype.play = function () {
-        if (this instanceof HTMLAudioElement && !navigator.userActivation.hasBeenActive)
+        if (this instanceof HTMLAudioElement && !audioGestureReceived)
           return Promise.reject(new DOMException('User activation required', 'NotAllowedError'));
         return play.call(this);
       };

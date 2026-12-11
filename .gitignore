@@ -3,10 +3,13 @@ node_modules
 .next-qa
 .next-dev-qa
 .next-qa-rework
+.next-qa-security
 out
 *.log
 .env*.local
 .env
+.env.*
+.env.qa
 .data/
 .source-photos/
 .qa/

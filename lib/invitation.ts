@@ -1,4 +1,4 @@
-import { getTranslations, type Locale } from "@/lib/i18n";
+import { getTranslations, type Locale } from "./i18n.ts";
 
 export const COUNTRIES = ["BR", "CA", "US"] as const;
 export type Country = (typeof COUNTRIES)[number];
@@ -44,9 +44,34 @@ export type InvitationValidation =
   | { success: true; data: InvitationAddress }
   | { success: false; errors: Partial<Record<keyof InvitationAddress, string>> };
 
-function cleanText(value: unknown, maxLength: number) {
+export const INVITATION_FIELD_LIMITS = {
+  fullName: 120,
+  cep: 12,
+  street: 160,
+  number: 20,
+  complement: 100,
+  neighborhood: 100,
+  city: 100,
+  state: 16,
+} as const;
+
+export const INVITATION_INPUT_FIELDS = new Set([
+  "country", "fullName", "cep", "street", "number", "complement",
+  "neighborhood", "city", "state", "company",
+]);
+
+function cleanText(value: unknown) {
   if (typeof value !== "string") return "";
-  return value.replace(/\s+/g, " ").trim().slice(0, maxLength);
+  return value.normalize("NFC").replace(/\s+/g, " ").trim();
+}
+
+function isTooLong(source: Record<string, unknown>, key: keyof typeof INVITATION_FIELD_LIMITS) {
+  const value = source[key];
+  return typeof value === "string" && value.normalize("NFC").length > INVITATION_FIELD_LIMITS[key];
+}
+
+export function hasUnexpectedInvitationFields(source: Record<string, unknown>) {
+  return Object.keys(source).some((key) => !INVITATION_INPUT_FIELDS.has(key));
 }
 export function isCountry(value: unknown): value is Country {
   return typeof value === "string" && COUNTRIES.some(country => country === value);
@@ -62,18 +87,18 @@ export function validateInvitationAddress(input: unknown, locale: Locale = "pt-B
   const validCanadian = /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d$/.test(rawPostal);
   const data: InvitationAddress = {
     country,
-    fullName: cleanText(source.fullName, 120),
+    fullName: cleanText(source.fullName),
     cep: country === "BR" ? rawPostal.replace(/\D/g, "") : country === "CA" ? `${compactCanadian.slice(0,3)} ${compactCanadian.slice(3)}` : rawPostal,
-    street: cleanText(source.street, 160),
-    number: country === "BR" ? cleanText(source.number, 20) : "",
-    complement: cleanText(source.complement, 100),
-    neighborhood: country === "BR" ? cleanText(source.neighborhood, 100) : "",
-    city: cleanText(source.city, 100),
-    state: cleanText(source.state, 16).toUpperCase(),
+    street: cleanText(source.street),
+    number: country === "BR" ? cleanText(source.number) : "",
+    complement: cleanText(source.complement),
+    neighborhood: country === "BR" ? cleanText(source.neighborhood) : "",
+    city: cleanText(source.city),
+    state: cleanText(source.state).toUpperCase(),
   };
   const errors: Partial<Record<keyof InvitationAddress, string>> = {};
   if (!isCountry(rawCountry)) errors.country = messages.country;
-  if (data.fullName.length < 3 || !data.fullName.includes(" ")) errors.fullName = messages.fullName;
+  if (data.fullName.length < 2) errors.fullName = messages.fullName;
   if (data.street.length < 2) errors.street = messages.street;
   if (data.city.length < 2) errors.city = messages.city;
   if (country === "BR") {
@@ -87,6 +112,9 @@ export function validateInvitationAddress(input: unknown, locale: Locale = "pt-B
   } else {
     if (!/^\d{5}(?:-\d{4})?$/.test(rawPostal)) errors.cep = messages.zipCode;
     if (!Object.hasOwn(US_STATES, data.state)) errors.state = messages.state;
+  }
+  for (const key of Object.keys(INVITATION_FIELD_LIMITS) as (keyof typeof INVITATION_FIELD_LIMITS)[]) {
+    if (isTooLong(source, key)) errors[key] = messages.tooLong;
   }
   return Object.keys(errors).length ? { success: false, errors } : { success: true, data };
 }

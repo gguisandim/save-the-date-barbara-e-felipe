@@ -28,6 +28,7 @@ Copie `.env.example` para `.env.local` em desenvolvimento ou configure as mesmas
 DATABASE_URL=postgresql://usuario:senha@host/banco?sslmode=require
 INVITATION_DATA_KEY=chave-base64-de-32-bytes
 NEXT_PUBLIC_SITE_URL=https://seu-dominio.com.br
+ADMIN_PASSWORD=senha-aleatoria-com-16-ou-mais-caracteres
 ```
 
 Gere a chave de criptografia com:
@@ -39,13 +40,14 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 - `INVITATION_DATA_KEY` é obrigatória para gravar ou exportar registros, inclusive localmente. Nunca a versione; mantenha a chave original.
 - `DATABASE_URL` é obrigatória para a persistência e é configurada automaticamente pela integração Neon/Vercel. Use um banco de teste separado para desenvolvimento.
 - `NEXT_PUBLIC_SITE_URL` define a URL absoluta usada nos metadados sociais.
+- `ADMIN_PASSWORD` deve ter no mínimo 16 caracteres; a troca invalida imediatamente a assinatura de todas as sessões.
 - Não configure credenciais de produção no navegador, nem prefixe segredos com `NEXT_PUBLIC_`.
 
 ## Persistência e privacidade
 
 Os endereços são gravados no PostgreSQL do Neon. Cada payload é criptografado com AES-256-GCM e IV aleatório; o banco guarda apenas o conteúdo cifrado, metadados técnicos e um hash irreversível do endereço de rede usado para limitar abuso. A API expõe somente `POST /api/invitations`: não existe rota pública de listagem ou leitura.
 
-O formulário valida os campos no navegador e o endpoint repete a validação no servidor. A API limita o corpo real da requisição, verifica a origem, usa campo-isca contra robôs e aplica limite de cinco envios por hora por hash. A verificação do limite e a gravação acontecem na mesma transação PostgreSQL com trava consultiva por hash (Read Committed). Não há rota pública de consulta.
+O formulário valida os campos no navegador e o endpoint repete a validação no servidor. A API limita o corpo real da requisição, verifica a origem, usa campo-isca contra robôs e aplica limite de cinco envios por hora por hash. Cada tentativa recebe uma chave de idempotência; reenvios idênticos confirmam o registro existente e payloads diferentes com a mesma chave são rejeitados. A verificação do limite, da idempotência e a gravação acontecem na mesma transação PostgreSQL com travas consultivas ordenadas (Read Committed). Não há rota pública de consulta.
 
 ## Fotografias
 
@@ -87,7 +89,7 @@ QA_URL=http://localhost:3100 QA_DATABASE_URL=<url-do-banco-de-teste> npm run qa:
 ## Publicação na Vercel com Neon
 
 1. Confirme `DATABASE_URL`, `INVITATION_DATA_KEY` e `NEXT_PUBLIC_SITE_URL` em Production.
-2. Execute `sql/001_invitation_addresses.sql` no SQL Editor do Neon, na mesma branch/banco da conexão de produção. Se já criou a tabela com esse SQL, não precisa repetir.
+2. Execute `sql/001_invitation_addresses.sql` e depois `sql/002_security_hardening.sql` no SQL Editor do Neon, na mesma branch/banco da conexão de produção. Ambos são não destrutivos e idempotentes; a segunda migração deve ser aplicada antes do código novo.
 3. Execute `npm install`, `npm run lint` e `npm run build`; faça commit do código e do lockfile, sem arquivos de ambiente, e publique.
 4. Envie um formulário fictício e verifique `SELECT COUNT(*) FROM invitation_addresses;` no Neon. Uma resposta HTTP 201 deve acrescentar um registro cifrado. Exclua registros de teste identificados pelo ID.
 
@@ -105,7 +107,7 @@ O script descriptografa os dados localmente e escreve `.data/convidados-<data>.c
 
 ## Área privada dos noivos
 
-1. No SQL Editor do Neon, execute `sql/admin.sql` no banco das solicitações. A migração preserva todos os registros existentes.
+1. No SQL Editor do Neon, execute `sql/002_security_hardening.sql` no banco das solicitações. A migração preserva os registros existentes e cria a tabela de sessões revogáveis e o rate limiting compartilhado. `sql/admin.sql` permanece compatível para instalações anteriores.
 2. Na Vercel, crie a variável secreta `ADMIN_PASSWORD` em Production. Use uma senha aleatória forte (mínimo 16 caracteres; exemplo de geração: `node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"`). Preserve `INVITATION_DATA_KEY` original e `DATABASE_URL`.
 3. Publique o código e abra `/admin`. O painel exibe endereços cadastrados e totais por cidade e estado. As exportações privadas baixam CSV UTF-8 ou Excel (.xlsx). A coluna antiga `received_at`, se existir, não é utilizada nem removida. Não é um RSVP e não consulta transportadoras.
 4. Sessão de oito horas com cookie HttpOnly, SameSite Strict e Secure em produção; login limitado a cinco tentativas por IP e quarenta no total em 15 minutos, persistido no Neon. Trocar a senha invalida as sessões. Não compartilhe planilhas publicamente.
@@ -115,3 +117,7 @@ O script descriptografa os dados localmente e escreve `.data/convidados-<data>.c
 O formulário começa com a escolha do país (Brasil, Canadá ou Estados Unidos). O ViaCEP continua exclusivo do Brasil. Canadá solicita o endereço de rua completo (incluindo o número, quando aplicável), cidade, província/território e código postal alfanumérico; EUA solicitam o endereço de rua completo (incluindo o número, quando aplicável), cidade, estado e ZIP (5 dígitos ou ZIP+4). Unidade/apartamento é opcional. Nome completo é solicitado em todos os países. A validação de formato ocorre também no servidor; não verifica a existência física do endereço internacional.
 
 O país (`BR`, `CA`, `US`) integra o JSON criptografado em `encrypted_payload`. Não é necessária migração SQL ou alteração de variáveis de ambiente. Registros anteriores e clientes antigos sem campo país são interpretados como brasileiros. O painel e as exportações CSV/XLSX incluem o país e usam as colunas comuns de endereço.
+
+### Uso rápido do painel
+
+No domínio oficial do site, abra `/admin` e entre com a senha administrativa compartilhada em privado. Consulte os endereços e o resumo por cidade/país; use **Baixar CSV** ou **Baixar Excel (.xlsx)** para preparar os envios. Mantenha os arquivos privados e clique em **Sair** ao terminar. O cadastro de endereço não confirma presença.

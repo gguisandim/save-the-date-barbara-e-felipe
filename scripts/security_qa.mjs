@@ -1,11 +1,9 @@
 import { neon } from "@neondatabase/serverless";
-import { existsSync } from "node:fs";
-if (existsSync(".env.local")) process.loadEnvFile(".env.local");
+import { loadAndValidateQaEnvironment } from "./qa_environment.mjs";
 
 const baseUrl = process.env.QA_URL || "http://localhost:3100";
-const databaseUrl = process.env.QA_DATABASE_URL;
-if (!databaseUrl) throw new Error("Set QA_DATABASE_URL to the test database used by the app.");
-const sql = neon(databaseUrl);
+const { databaseUrl } = loadAndValidateQaEnvironment();
+const sql = neon(databaseUrl.toString());
 const endpoint = new URL("/api/invitations", baseUrl);
 
 const request = (body, origin) => fetch(endpoint, {

@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from "react";
 import { useI18n } from "@/components/I18nProvider";
-import { WEDDING_DATE } from "@/lib/event";
 import {
   BRAZILIAN_STATES,
   CANADIAN_PROVINCES,
@@ -42,6 +41,8 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
   const [errors, setErrors] = useState<FieldErrors>({});
   const [message, setMessage] = useState("");
   const lookupVersion = useRef(0);
+  const submittingRef = useRef(false);
+  const submissionKeyRef = useRef<string | null>(null);
   const [cepStatus, setCepStatus] = useState<"idle" | "loading" | "found" | "error">("idle");
 
   useEffect(() => {
@@ -120,7 +121,7 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (status === "submitting") return;
+    if (submittingRef.current || status === "submitting") return;
     setErrors({});
     setMessage("");
     const formElement = event.currentTarget;
@@ -136,25 +137,33 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
       return;
     }
 
+    submittingRef.current = true;
     setStatus("submitting");
+    submissionKeyRef.current ||= typeof crypto.randomUUID === "function"
+      ? crypto.randomUUID()
+      : Array.from(crypto.getRandomValues(new Uint8Array(24)), byte => byte.toString(16).padStart(2, "0")).join("");
 
     try {
       const response = await fetch("/api/invitations", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "Accept-Language": locale },
+        headers: { "Content-Type": "application/json", "Accept-Language": locale, "Idempotency-Key": submissionKeyRef.current },
         body: JSON.stringify({ ...validation.data, company }),
       });
       const result = await response.json();
       if (!response.ok || !result.ok) {
         setErrors(result.fields || {});
+        if (response.status === 409) submissionKeyRef.current = null;
         throw new Error(result.message || t.form.genericError);
       }
       lookupVersion.current++;
+      submissionKeyRef.current = null;
       setStatus("success");
       setForm(INITIAL_FORM);
     } catch (error) {
       setStatus("error");
       setMessage(error instanceof Error ? error.message : t.form.genericError);
+    } finally {
+      submittingRef.current = false;
     }
   };
 
@@ -189,7 +198,7 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
         ) : (
           <>
             <header className="form-header">
-              <p className="form-kicker">BÁRBARA &amp; FELIPE · {WEDDING_DATE.numericLabel}</p>
+              <p className="form-kicker">BÁRBARA &amp; FELIPE · {t.event.numericDate}</p>
               <h2 id="invitation-title">{t.form.titleLine1}<br /><em>{t.form.titleLine2}</em></h2>
               <p>{t.form.description}</p>
             </header>

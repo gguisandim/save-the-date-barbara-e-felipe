@@ -8,10 +8,15 @@
   "scripts": {
     "dev": "next dev --hostname 0.0.0.0",
     "build": "next build",
+    "build:qa": "node --import ./scripts/qa_next_preload.mjs node_modules/next/dist/bin/next build",
     "start": "next start",
+    "start:qa": "node --import ./scripts/qa_next_preload.mjs node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 3100",
     "lint": "tsc --noEmit",
     "qa:editorial": "node scripts/editorial_visual_qa.mjs",
     "qa:security": "node scripts/security_qa.mjs",
+    "qa:integration": "node --experimental-strip-types scripts/security_integration_qa.mjs",
+    "test:security": "node --experimental-strip-types --test scripts/security-unit.test.mjs",
+    "test": "npm run test:opening && npm run test:security",
     "test:opening": "node --experimental-strip-types --test scripts/opening-probe.test.mjs",
     "qa:opening": "node scripts/opening_qa.mjs",
     "export:invitations": "node scripts/export_invitations.mjs"
@@ -28,5 +33,8 @@
     "@types/react-dom": "^19.1.0",
     "playwright": "^1.65.2",
     "typescript": "^5.8.0"
+  },
+  "overrides": {
+    "postcss": "8.5.34"
   }
 }

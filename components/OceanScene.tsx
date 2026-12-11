@@ -185,7 +185,7 @@ export function OceanScene() {
           heroRef.current?.style.setProperty("--parallax-x", "0px");
           heroRef.current?.style.setProperty("--parallax-y", "0px");
         }}
-        aria-label={`${EVENT.names} — ${EVENT.numericLabel}`}
+        aria-label={`${EVENT.names} — ${t.event.numericDate}`}
       >
         <div className="film-frame" aria-hidden="true">
           <div className="film-poster" />
@@ -212,7 +212,7 @@ export function OceanScene() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="bf-monogram" src="/media/bf-monogram.svg" alt="Monograma B e F" draggable="false" />
           </div>
-          <p className="hero-month reveal-item reveal-3"><span>{EVENT.numericLabel}</span></p>
+          <p className="hero-month reveal-item reveal-3"><span>{t.event.numericDate}</span></p>
           <div className="hero-countdown reveal-item reveal-4"><Countdown /></div>
           <p className="hero-names reveal-item reveal-5">{EVENT.names.toUpperCase()}</p>
         </div>

@@ -1,13 +1,18 @@
 import { cookies } from "next/headers";
-import { ADMIN_COOKIE, verifyAdminSession } from "@/lib/admin-session";
-import { listAdminInvitations } from "@/lib/invitations-repository";
+import { ADMIN_COOKIE, adminSessionTokenHash, verifyAdminSession } from "@/lib/admin-session";
+import { adminSessionIsActive, listAdminInvitations } from "@/lib/invitations-repository";
 import { invitationCsv } from "@/lib/admin-csv";
 import { invitationXlsx } from "@/lib/admin-xlsx";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const privateHeaders = { "Cache-Control": "private, no-store", "X-Robots-Tag": "noindex, nofollow" };
 export async function GET(request: Request) {
-  if (!verifyAdminSession((await cookies()).get(ADMIN_COOKIE)?.value)) return new Response("Acesso não autorizado", { status: 401, headers: privateHeaders });
+  const token = (await cookies()).get(ADMIN_COOKIE)?.value;
+  let authorized = false;
+  if (verifyAdminSession(token)) {
+    try { authorized = await adminSessionIsActive(adminSessionTokenHash(token!)); } catch { authorized = false; }
+  }
+  if (!authorized) return new Response("Acesso não autorizado", { status: 401, headers: privateHeaders });
   try {
     const rows = await listAdminInvitations();
     if (new URL(request.url).searchParams.get("format") === "xlsx") {

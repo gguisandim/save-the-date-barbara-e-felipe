@@ -12,7 +12,7 @@ import {
 } from "react";
 import { InvitationDialog } from "@/components/InvitationDialog";
 import { useI18n } from "@/components/I18nProvider";
-import { EVENT, WEDDING_DATE } from "@/lib/event";
+import { EVENT } from "@/lib/event";
 
 import { editorialEngravings, placeEditorialEngravings } from "@/lib/editorial-engraving-layout";
 
@@ -246,7 +246,7 @@ export function InvitationAct() {
       <div className="closing-grade" aria-hidden="true" />
       <div className="closing-copy">
         <h2>{t.closing.titleLine1}<br /><em>{t.closing.titleLine2}</em></h2>
-        <p className="closing-date">{WEDDING_DATE.numericLabel}</p>
+        <p className="closing-date">{t.event.numericDate}</p>
         <p>{t.closing.invitationCopy}</p>
         <button className="invitation-cta" type="button" onClick={() => setFormOpen(true)}>
           <span>{t.closing.cta}</span><span className="button-rule" aria-hidden="true" />

@@ -17,9 +17,24 @@ for (const width of widths) {
   const context = await browser.newContext({
     viewport: { width, height: heights[width] },
     deviceScaleFactor: 1,
-    reducedMotion: "no-preference",
+    reducedMotion: "reduce",
   });
   const page = await context.newPage();
+  await page.addInitScript(() => {
+    const started = new WeakMap();
+    HTMLMediaElement.prototype.play = function play() {
+      started.set(this, performance.now());
+      try {
+        Object.defineProperty(this, "paused", { configurable: true, get: () => false });
+        Object.defineProperty(this, "currentTime", { configurable: true, get: () => (performance.now() - started.get(this)) / 1000, set() {} });
+        Object.defineProperty(this, "readyState", { configurable: true, get: () => 4 });
+        Object.defineProperty(this, "seeking", { configurable: true, get: () => false });
+        Object.defineProperty(this, "ended", { configurable: true, get: () => false });
+      } catch {}
+      queueMicrotask(() => this.dispatchEvent(new Event("playing")));
+      return Promise.resolve();
+    };
+  });
   page.setDefaultTimeout(8_000);
   const errors = [];
   page.on("pageerror", (error) => errors.push(error.message));

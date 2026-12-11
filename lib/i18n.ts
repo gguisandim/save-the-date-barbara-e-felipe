@@ -35,6 +35,7 @@ export type TranslationDictionary = {
   event: {
     sectionLabel: string;
     date: string;
+    numericDate: string;
     mapsLink: string;
     weddingIntro: string;
     quoteLine1: string;
@@ -115,6 +116,7 @@ export type TranslationDictionary = {
     neighborhood: string;
     city: string;
     state: string;
+    tooLong: string;
   };
   api: {
     tooLarge: string;
@@ -125,6 +127,7 @@ export type TranslationDictionary = {
     reviewFields: string;
     rateLimit: string;
     persistence: string;
+    idempotencyConflict: string;
   };
 };
 
@@ -164,6 +167,7 @@ export const translations: Record<Locale, TranslationDictionary> = {
     event: {
       sectionLabel: "Save the Date de Bárbara e Felipe",
       date: "7 de agosto de 2027",
+      numericDate: "07.08.2027",
       mapsLink: "Ver no Google Maps",
       weddingIntro: "para o casamento de",
       quoteLine1: "(você deságua em mim,",
@@ -244,6 +248,7 @@ export const translations: Record<Locale, TranslationDictionary> = {
       neighborhood: "Informe o bairro.",
       city: "Informe a cidade.",
       state: "Selecione o estado.",
+      tooLong: "Este campo excede o limite permitido.",
     },
     api: {
       tooLarge: "Requisição muito grande.",
@@ -254,6 +259,7 @@ export const translations: Record<Locale, TranslationDictionary> = {
       reviewFields: "Revise os campos destacados.",
       rateLimit: "Muitas tentativas. Aguarde um pouco antes de enviar novamente.",
       persistence: "Não foi possível guardar seu endereço agora. Tente novamente em instantes.",
+      idempotencyConflict: "Os dados foram alterados após uma tentativa anterior. Revise e envie novamente.",
     },
   },
   en: {
@@ -291,6 +297,7 @@ export const translations: Record<Locale, TranslationDictionary> = {
     event: {
       sectionLabel: "Bárbara and Felipe's Save the Date",
       date: "August 7, 2027",
+      numericDate: "08.07.2027",
       mapsLink: "View on Google Maps",
       weddingIntro: "for the wedding of",
       quoteLine1: "(você deságua em mim,",
@@ -371,6 +378,7 @@ export const translations: Record<Locale, TranslationDictionary> = {
       neighborhood: "Please enter your neighborhood.",
       city: "Please enter your city.",
       state: "Please select your state.",
+      tooLong: "This field exceeds the allowed length.",
     },
     api: {
       tooLarge: "The request is too large.",
@@ -381,6 +389,7 @@ export const translations: Record<Locale, TranslationDictionary> = {
       reviewFields: "Please review the highlighted fields.",
       rateLimit: "Too many attempts. Please wait a little before trying again.",
       persistence: "We could not save your address right now. Please try again shortly.",
+      idempotencyConflict: "The details changed after an earlier attempt. Please review and submit again.",
     },
   },
 };

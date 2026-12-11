@@ -5,7 +5,7 @@ export const SESSION_SECONDS = 8 * 60 * 60;
 
 function configuredPassword() {
   const password = process.env.ADMIN_PASSWORD;
-  return password && password.length >= 8 ? password : null;
+  return password && password.length >= 16 ? password : null;
 }
 export function adminConfigured() { return configuredPassword() !== null; }
 export function passwordMatches(value: string) {
@@ -30,4 +30,14 @@ export function verifyAdminSession(token: string | undefined, now = Date.now()) 
   const expiration = Number(expiry);
   if (expiration <= current || expiration > current + SESSION_SECONDS) return false;
   return timingSafeEqual(Buffer.from(signature, "hex"), Buffer.from(sign(`${expiry}.${nonce}`, password), "hex"));
+}
+
+export function adminSessionExpiresAt(token: string) {
+  if (!/^\d{1,12}\./.test(token)) return null;
+  const expiry = Number(token.split(".", 1)[0]);
+  return Number.isSafeInteger(expiry) ? new Date(expiry * 1000).toISOString() : null;
+}
+
+export function adminSessionTokenHash(token: string) {
+  return createHash("sha256").update("bf-admin-session-store:v1:").update(token).digest("hex");
 }

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
-import { ADMIN_COOKIE, adminConfigured, verifyAdminSession } from "@/lib/admin-session";
-import { listAdminInvitations, type AdminInvitation } from "@/lib/invitations-repository";
+import { ADMIN_COOKIE, adminConfigured, adminSessionTokenHash, verifyAdminSession } from "@/lib/admin-session";
+import { adminSessionIsActive, listAdminInvitationsWithDiagnostics, type AdminInvitation } from "@/lib/invitations-repository";
 import { COUNTRY_NAMES } from "@/lib/invitation";
 import { login, logout } from "./actions";
 import styles from "./admin.module.css";
@@ -9,13 +9,17 @@ import styles from "./admin.module.css";
 export const metadata: Metadata = { title: "Gerenciamento de convites | Bárbara & Felipe", robots: { index: false, follow: false, nocache: true } };
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-const errors: Record<string, string> = { senha: "Senha incorreta.", config: "A senha administrativa ainda não está configurada.", limite: "Muitas tentativas. Aguarde até 15 minutos.", banco: "Não foi possível acessar o banco. Confira a configuração e a migração SQL." };
+  const errors: Record<string, string> = { senha: "Senha incorreta.", config: "A senha administrativa ainda não está configurada ou não possui 16 caracteres.", limite: "Muitas tentativas. Aguarde até 15 minutos.", banco: "Não foi possível acessar o banco. Confira a configuração e a migração SQL.", origem: "A origem da solicitação administrativa não pôde ser validada." };
 const fmt = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Belem" });
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ erro?: string | string[] }> }) {
   const query = await searchParams;
   const message = typeof query.erro === "string" && Object.hasOwn(errors, query.erro) ? errors[query.erro] : undefined;
-  const authorized = verifyAdminSession((await cookies()).get(ADMIN_COOKIE)?.value);
+  const token = (await cookies()).get(ADMIN_COOKIE)?.value;
+  let authorized = false;
+  if (verifyAdminSession(token)) {
+    try { authorized = await adminSessionIsActive(adminSessionTokenHash(token!)); } catch { authorized = false; }
+  }
   if (!authorized) return <main className={styles.shell}><section className={styles.login}>
     <p className={styles.eyebrow}>Bárbara &amp; Felipe</p><h1>Área dos noivos</h1><p>Consulte os endereços para envio dos convites.</p>
     {message && <p role="alert" className={styles.error}>{message}</p>}
@@ -24,7 +28,12 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   </section></main>;
   let rows: AdminInvitation[] = [];
   let failed = false;
-  try { rows = await listAdminInvitations(); } catch { failed = true; }
+  let corruptedIds: string[] = [];
+  try {
+    const result = await listAdminInvitationsWithDiagnostics();
+    rows = result.rows;
+    corruptedIds = result.corruptedIds;
+  } catch { failed = true; }
   const cities = new Map<string, number>();
   for (const row of rows) {
     const name = `${row.city}/${row.state} · ${COUNTRY_NAMES[row.country]}`;
@@ -34,6 +43,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <header className={styles.header}><div><p className={styles.eyebrow}>Bárbara &amp; Felipe · Área privada</p><h1>Endereços dos convidados</h1><p>Consulte os endereços cadastrados para o envio dos convites.</p></div><form action={logout}><button className={styles.secondary} type="submit">Sair</button></form></header>
     {message && <p role="alert" className={styles.error}>{message}</p>}
     {failed ? <p role="alert" className={styles.error}>Não foi possível carregar os registros. Confira o banco, a migração SQL e a chave de criptografia original.</p> : <>
+      {corruptedIds.length > 0 && <p role="alert" className={styles.error}>{corruptedIds.length} registro(s) cifrado(s) não puderam ser autenticados e foram isolados da listagem. As exportações permanecem bloqueadas até a correção.</p>}
       <section aria-label="Visão geral" className={styles.stats}>
         <div><span>Endereços cadastrados</span><strong>{rows.length}</strong></div><div><span>Cidades e municípios</span><strong>{cities.size}</strong></div><div><span>Países</span><strong>{new Set(rows.map(row => row.country)).size}</strong></div>
       </section>
