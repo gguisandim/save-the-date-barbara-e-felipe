@@ -4,16 +4,17 @@ import { ADMIN_COOKIE, adminConfigured, adminSessionTokenHash, verifyAdminSessio
 import { adminSessionIsActive, listAdminInvitationsWithDiagnostics, type AdminInvitation } from "@/lib/invitations-repository";
 import { COUNTRY_NAMES } from "@/lib/invitation";
 import { login, logout } from "./actions";
-import { removeAddress, decideHousehold } from "./household-actions";
+import { decideHousehold } from "./household-actions";
 import { listHouseholdDecisions } from "@/lib/admin-households-repository";
-import { buildHouseholds, pairKey, type HouseholdDecision } from "@/lib/household-matching";
+import { pairKey, type HouseholdDecision } from "@/lib/household-matching";
+import { buildMailingOverview } from "@/lib/mailing-overview";
+import MailingGroups from "./MailingGroups";
 import styles from "./admin.module.css";
 
 export const metadata: Metadata = { title: "Gerenciamento de convites | Bárbara & Felipe", robots: { index: false, follow: false, nocache: true } };
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-  const errors: Record<string, string> = { autorizacao: "Sessão inválida ou expirada. Entre novamente.", operacao: "Não foi possível concluir a operação. Atualize a página e confira os registros.", senha: "Senha incorreta.", config: "A senha administrativa ainda não está configurada ou não possui 16 caracteres.", limite: "Muitas tentativas. Aguarde até 15 minutos.", banco: "Não foi possível acessar o banco. Confira a configuração e a migração SQL.", origem: "A origem da solicitação administrativa não pôde ser validada." };
-const fmt = new Intl.DateTimeFormat("pt-BR", { dateStyle: "short", timeStyle: "short", timeZone: "America/Belem" });
+  const errors: Record<string, string> = { autorizacao: "Sessão inválida ou expirada. Entre novamente.", operacao: "Não foi possível concluir a operação. Atualize a página e confira os registros.", senha: "Senha incorreta.", config: "A senha administrativa ainda não está configurada ou não possui 16 caracteres.", limite: "Muitas tentativas. Aguarde até 15 minutos.", banco: "Não foi possível acessar o banco. Confira a configuração e a migração SQL.", desatualizado: "A divisão ou os convidados foram alterados. Atualize o painel e revise novamente.", origem: "A origem da solicitação administrativa não pôde ser validada." };
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ erro?: string | string[]; ok?: string | string[] }> }) {
   const query = await searchParams;
@@ -43,13 +44,16 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     try { decisions = await listHouseholdDecisions(adminSessionTokenHash(token!)); }
     catch { householdFailed = true; }
   }
-  const households = buildHouseholds(rows, decisions);
-  const byId = new Map(rows.map(row => [row.id, row]));
-  const cities = new Map<string, number>();
-  for (const row of rows) {
-    const name = `${row.city}/${row.state} · ${COUNTRY_NAMES[row.country]}`;
-    cities.set(name, (cities.get(name) || 0) + 1);
+  const overview = buildMailingOverview(rows, decisions);
+  const cities = new Map<string, {addresses:number;guests:number}>();
+  for (const bucket of overview.buckets) {
+    const row=bucket.rows[0];
+    const name=`${row.city}/${row.state} · ${COUNTRY_NAMES[row.country]}`;
+    const key=name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+    const existing=cities.get(key) || {addresses:0,guests:0};
+    existing.addresses++; existing.guests+=bucket.rows.length; cities.set(key,existing);
   }
+  const cityNames = new Map(overview.buckets.map(({rows:[r]})=>{const name=`${r.city}/${r.state} · ${COUNTRY_NAMES[r.country]}`;return [name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),name] as const;}));
   return <main className={styles.shell}><div className={styles.container}>
     <header className={styles.header}><div><p className={styles.eyebrow}>Bárbara &amp; Felipe · Área privada</p><h1>Endereços dos convidados</h1><p>Consulte os endereços cadastrados para o envio dos convites.</p></div><form action={logout}><button className={styles.secondary} type="submit">Sair</button></form></header>
     {message && <p role="alert" className={styles.error}>{message}</p>}
@@ -58,40 +62,21 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     {failed ? <p role="alert" className={styles.error}>Não foi possível carregar os registros. Confira o banco, a migração SQL e a chave de criptografia original.</p> : <>
       {corruptedIds.length > 0 && <p role="alert" className={styles.error}>{corruptedIds.length} registro(s) cifrado(s) não puderam ser autenticados e foram isolados da listagem. As exportações permanecem bloqueadas até a correção.</p>}
       <section aria-label="Visão geral" className={styles.stats}>
-        <div><span>Endereços cadastrados</span><strong>{rows.length}</strong></div><div><span>Cidades e municípios</span><strong>{cities.size}</strong></div><div><span>Países</span><strong>{new Set(rows.map(row => row.country)).size}</strong></div>
+        <div><span>Convidados cadastrados</span><strong>{overview.guestCount}</strong></div>
+        <div><span>Endereços-base distintos</span><strong>{overview.addressCount}</strong></div>
+        <div><span>Convites estimados</span><strong>{householdFailed||corruptedIds.length ? "—" : overview.invitationCount}</strong></div>
+        <div><span>Cidades e municípios</span><strong>{cities.size}</strong></div>
+        <div><span>Países</span><strong>{new Set(rows.map(row=>row.country)).size}</strong></div>
       </section>
-      <section className={styles.panel}><h2>Visão geral por cidade</h2>{!cities.size ? <p>Nenhum endereço cadastrado.</p> : <div className={styles.cities}>{Array.from(cities).sort((a,b) => b[1]-a[1] || a[0].localeCompare(b[0],"pt-BR")).map(([name, entry]) => <div key={name} className={styles.city}><span>{name}</span><progress max={rows.length} value={entry} aria-label={`${name}: ${entry} cadastros de ${rows.length}`}/><small>{entry} {entry === 1 ? "cadastro" : "cadastros"}</small></div>)}</div>}</section>
-      {householdFailed && <p role="alert" className={styles.error}>Não foi possível carregar as decisões de endereço. Confira a migração 003. Os agrupamentos estão desativados até a regularização.</p>}
-      {!householdFailed && <section className={styles.panel}>
-        <h2>Endereços compartilhados</h2>
-        <p>{households.groups.length} grupos de envio · {households.groups.filter(g => g.rows.length > 1).length} grupos com mais de um convidado. A igualdade do endereço não comprova residência em comum.</p>
-        {households.conflicts.length > 0 && <p role="alert" className={styles.error}>Existem decisões manuais incompatíveis. A separação tem prioridade; revise as decisões abaixo.</p>}
-        {households.suggestions.length > 0 || households.conflicts.length > 0 ? <div className={styles.reviewList}>
-          {[...households.conflicts,...households.suggestions].map(pair => <article className={styles.review} key={pairKey(pair.a.id,pair.b.id)}>
-            <h3>{pair.a.fullName} / {pair.b.fullName}</h3><p>{pair.reason}</p>
-            <div className={styles.compare}><Address row={pair.a}/><Address row={pair.b}/></div>
-            <PairForm a={pair.a.id} b={pair.b.id}/>
-          </article>)}
-        </div> : <p>Nenhum endereço semelhante aguardando revisão.</p>}
-        {rows.length > 1 && <details className={styles.manual}><summary>Comparar dois convidados manualmente</summary>
-          <form action={decideHousehold} className={styles.manualForm}>
-            <label>Primeiro convidado<select name="a" required defaultValue=""><option value="" disabled>Selecione</option>{rows.map(row=><option key={row.id} value={row.id}>{row.fullName} · {row.street}{row.number ? `, ${row.number}` : ""} · {row.city}</option>)}</select></label>
-            <label>Segundo convidado<select name="b" required defaultValue=""><option value="" disabled>Selecione</option>{rows.map(row=><option key={row.id} value={row.id}>{row.fullName} · {row.street}{row.number ? `, ${row.number}` : ""} · {row.city}</option>)}</select></label>
-            <div className={styles.controls}><button name="decision" value="together">Moram juntos</button><button className={styles.secondary} name="decision" value="separate">Moram separados</button></div>
-          </form>
-        </details>}
-        {households.decisions.length > 0 && <details className={styles.manual}><summary>Decisões manuais ({households.decisions.length})</summary>{households.decisions.map(d=><article className={styles.review} key={pairKey(d.a,d.b)}><h3>{byId.get(d.a)?.fullName} / {byId.get(d.b)?.fullName}</h3><p>{d.together ? "Moram juntos" : "Moram separados"}</p><PairForm a={d.a} b={d.b} clear/></article>)}</details>}
-      </section>}
-      <section className={styles.panel}><div className={styles.listHeader}><div><h2>Convidados</h2><p>Lista de endereços enviados pelo formulário.</p></div><div className={styles.downloads}><a className={styles.download} href="/admin/export?format=xlsx">Baixar Excel (.xlsx)</a><a className={styles.download} href="/admin/export">Baixar CSV</a></div></div>
-      {!rows.length ? <p>Nenhum formulário recebido até o momento.</p> : <div className={styles.list}>{(householdFailed ? rows.map(row=>({rows:[row],manual:false})) : households.groups).map(group => <div className={group.rows.length>1?styles.household:styles.single} key={group.rows.map(row=>row.id).sort().join(":")}>
-        {group.rows.length>1 && <div className={styles.groupLabel}>{group.manual ? "Agrupamento com decisão manual" : "Mesmo endereço cadastrado"} · {group.rows.length} convidados</div>}
-        {group.rows.map(row => <article className={styles.guest} key={row.id}>
-          <div><h3>{row.fullName}</h3><small>Cadastrado em {fmt.format(new Date(row.createdAt))}</small></div>
-          <Address row={row}/>
-          <details className={styles.delete}><summary>Excluir</summary><p>Excluir definitivamente o cadastro de {row.fullName}?</p><form action={removeAddress}><input type="hidden" name="id" value={row.id}/><input type="hidden" name="confirm" value="yes"/><button className={styles.danger}>Confirmar exclusão</button></form></details>
-        </article>)}
-        {!householdFailed && group.rows.length>1 && <details className={styles.manual}><summary>Revisar quem mora junto</summary>{group.rows.flatMap((a,i)=>group.rows.slice(i+1).map(b=><div className={styles.review} key={pairKey(a.id,b.id)}><p>{a.fullName} / {b.fullName}</p><PairForm a={a.id} b={b.id}/></div>))}</details>}
-      </div>)}</div>}</section>
+      <p className={styles.addressNote}>O endereço-base considera país, estado, cidade, rua e número, sem complemento. Um prédio ou uma casa pode ter várias famílias e convites. O total de convites é uma estimativa baseada nas divisões registradas; cadastros sem grupo contam individualmente.</p>
+      <section className={styles.panel}><h2>Visão geral por cidade</h2>{!cities.size?<p>Nenhum endereço cadastrado.</p>:<div className={styles.cities}>{[...cities].sort((a,b)=>b[1].addresses-a[1].addresses).map(([key,entry])=><div key={key} className={styles.city}><span>{cityNames.get(key)}</span><progress max={overview.addressCount} value={entry.addresses} aria-label={`${entry.addresses} endereços-base`}/><small>{entry.addresses} endereço(s) · {entry.guests} convidado(s)</small></div>)}</div>}</section>
+      {householdFailed&&<p role="alert" className={styles.error}>Não foi possível carregar as decisões de endereço. A edição está desativada até a regularização.</p>}
+      {!householdFailed&&decisions.some(d=>d.together)&&<p className={styles.addressNote}>Grupos registrados anteriormente podem representar coabitação, não um convite único. Revise a divisão antes de enviar os convites.</p>}
+      {!householdFailed&&(overview.cross.length>0||overview.similar.length>0)&&<section className={styles.panel}><h2>Endereços para revisão</h2><p>Diferenças de rua ou número não são unificadas automaticamente. Confira os dados antes do envio.</p><details className={styles.manual}><summary>Ver sugestões e vínculos entre endereços ({overview.cross.length+overview.similar.length})</summary>
+        {overview.cross.map(({decision:d,a,b})=><article className={styles.review} key={pairKey(d.a,d.b)}><h3>{a.fullName} / {b.fullName}</h3><p>Vínculo antigo entre endereços-base diferentes. Não incluído na estimativa de convites compartilhados.</p><div className={styles.compare}><Address row={a}/><Address row={b}/></div><form action={decideHousehold}><input type="hidden" name="a" value={d.a}/><input type="hidden" name="b" value={d.b}/><input type="hidden" name="decision" value="clear"/><button className={styles.secondary}>Remover vínculo antigo</button></form></article>)}
+        {overview.similar.map(({a,b,reason})=><article className={styles.review} key={`suggestion:${pairKey(a.id,b.id)}`}><h3>{a.fullName} / {b.fullName}</h3><p>{reason}</p><div className={styles.compare}><Address row={a}/><Address row={b}/></div></article>)}
+      </details></section>}
+      <section className={styles.panel}><div className={styles.listHeader}><div><h2>Convidados por endereço</h2><p>Organize famílias e convites individuais, sem repetir o endereço principal.</p></div><div className={styles.downloads}><a className={styles.download} href="/admin/export?format=xlsx">Baixar Excel (.xlsx)</a><a className={styles.download} href="/admin/export">Baixar CSV</a></div></div><MailingGroups buckets={overview.buckets} disabled={householdFailed||corruptedIds.length>0}/></section>
       <p className={styles.footnote}>Solicitação de convite não equivale à confirmação de presença. A planilha contém dados pessoais; mantenha-a privada.</p>
     </>}
   </div></main>;
@@ -99,7 +84,4 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
 function Address({row}:{row:AdminInvitation}) {
   return <address>{row.street}{row.country === "BR" ? `, ${row.number}` : ""}{row.complement ? ` — ${row.complement}` : ""}<br/>{row.country === "BR" && `${row.neighborhood} · `}{row.city}/{row.state}<br/>{row.country === "BR" ? `CEP ${row.cep.replace(/^(\d{5})(\d{3})$/, "$1-$2")}` : `${row.country === "CA" ? "Postal Code" : "ZIP Code"} ${row.cep}`}<br/>{COUNTRY_NAMES[row.country]}</address>;
-}
-function PairForm({a,b,clear=false}:{a:string;b:string;clear?:boolean}) {
-  return <form action={decideHousehold} className={styles.controls}><input type="hidden" name="a" value={a}/><input type="hidden" name="b" value={b}/><button name="decision" value="together">Moram juntos</button><button className={styles.secondary} name="decision" value="separate">Moram separados</button>{clear&&<button className={styles.secondary} name="decision" value="clear">Remover decisão</button>}</form>;
 }

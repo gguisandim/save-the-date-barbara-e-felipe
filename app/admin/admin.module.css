@@ -48,3 +48,30 @@
 .manualForm select { width:100%; max-width:100%; border:1px solid #b9b6a9; border-radius:6px; padding:10px; background:#fff; color:#183b43; font:inherit; }
 .shell summary:focus-visible,.shell select:focus-visible { outline:3px solid #94694b; outline-offset:3px; }
 @media(max-width:700px) { .guest,.compare { grid-template-columns:minmax(0,1fr); } .delete { max-width:none; } }
+/* Mailing overview: address and invitation are deliberately separate. */
+.stats { grid-template-columns:repeat(5,minmax(0,1fr)); }
+.addressNote { color:#586767; font-size:13px; overflow-wrap:anywhere; }
+.searchBar { display:grid; gap:6px; margin:12px 0 20px; }
+.searchBar label { font-weight:500; }
+.searchBar input { width:100%; border:1px solid #b9b6a9; border-radius:6px; padding:12px; background:#fff; color:#183b43; font:inherit; }
+.searchBar small,.member small { color:#586767; font-size:12px; }
+.addressCard { border:1px solid #d8cebd; border-radius:10px; padding:clamp(12px,2.5vw,20px); margin:12px 0; background:#faf8f1; min-width:0; }
+.addressHeader { display:flex; justify-content:space-between; gap:12px; flex-wrap:wrap; align-items:flex-start; }
+.addressHeader h3 { font-size:19px; }
+.addressHeader p { margin-bottom:6px; overflow-wrap:anywhere; }
+.addressTotals { background:#edf2ea; border-radius:6px; padding:8px 12px; font-size:13px; color:#315c4d; }
+.addressControls { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:10px 0; }
+.shell button:disabled { opacity:.45; cursor:not-allowed; }
+.addressMembers summary { cursor:pointer; color:#254b53; padding:10px 0; font-weight:500; }
+.inviteGroup,.inviteSingle { padding:8px 12px; margin:8px 0; border:1px solid #dfd4c4; border-radius:6px; background:#fffcf6; }
+.inviteGroup { background:#edf2ea; border-color:#c8d4c9; }
+.inviteGroup .groupLabel { display:flex; justify-content:space-between; gap:8px; align-items:center; flex-wrap:wrap; }
+.member { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; align-items:center; gap:12px; border-top:1px solid #dfd4c4; padding:12px 0; overflow-wrap:anywhere; }
+.memberInfo { display:flex; align-items:center; gap:10px; min-width:0; }
+.member h4 { margin:0; font-size:15px; font-weight:600; }
+.member input,.confirmLabel input { accent-color:#254b53; width:18px; height:18px; flex-shrink:0; }
+.memberAddress { font-size:13px; min-width:0; }
+.saveArea { border-top:1px solid #dfd4c4; padding-top:14px; }
+.confirmLabel { display:flex; align-items:center; gap:8px; }
+@media(max-width:900px){.stats{grid-template-columns:repeat(3,minmax(0,1fr));}}
+@media(max-width:650px){.stats{grid-template-columns:repeat(2,minmax(0,1fr));}.member{grid-template-columns:minmax(0,1fr);gap:6px;}.addressControls button{flex:1 1 140px;}.city small{white-space:normal;}}

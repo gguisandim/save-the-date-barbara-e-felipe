@@ -33,6 +33,13 @@ function parts(row: AdminInvitation) {
     unit: unit(row.complement), neighborhood: row.country === "BR" ? words(row.neighborhood) : "",
   };
 }
+// Normalized base address, deliberately excluding unit and postal range.
+// Missing/ambiguous house numbers are kept as separate records.
+export function addressBaseKey(row: AdminInvitation) {
+  const p=parts(row);
+  if (!p.street || !p.number || !/\d/.test(p.number)) return JSON.stringify(["unresolved",row.id]);
+  return JSON.stringify([p.country,p.state,p.city,p.street,p.number]);
+}
 function editDistance(a: string, b: string) {
   let prev = Array.from({length:b.length+1}, (_, i) => i);
   for (let i=1;i<=a.length;i++) {

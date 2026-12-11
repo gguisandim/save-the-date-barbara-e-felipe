@@ -16,3 +16,60 @@ test('contradictory decisions visible, separation wins',()=>{const r=buildHouseh
 test('deleted records are ignored',()=>assert.equal(buildHouseholds([guest('a')],[{a:'a',b:'b',together:true}]).decisions.length,0));
 
 test('unknown house number is not automatically grouped',()=>assert.equal(compareAddresses(guest('a',{number:'s/n'}),guest('b',{number:'s/n'})).kind,'none'));
+
+import {buildMailingOverview,explicitGroups,validPartition,regroupSelected} from '../lib/mailing-overview.ts';
+const decisionsFor=groups=>groups.flatMap(g=>g.flatMap((a,i)=>g.slice(i+1).map(b=>({a,b,together:true}))));
+test('five individual registrations at two normalized base addresses count as five guests and two addresses',()=>{
+  const rows=[guest('a'),guest('b',{complement:'Portão branco'}),guest('c',{complement:'Dois andares'}),guest('d',{street:'R. das Flores',complement:'Apto 2'}),guest('e',{number:'200'})];
+  const overview=buildMailingOverview(rows,decisionsFor([['a','b','c','d']]));
+  assert.equal(overview.guestCount,5);assert.equal(overview.addressCount,2);assert.equal(overview.invitationCount,2);
+  assert.equal(overview.buckets[0].rows.length,4);assert.equal(overview.buckets[0].variants,true);
+});
+test('same address never automatically merges invitations, even when identical',()=>{
+  const overview=buildMailingOverview([guest('a'),guest('b'),guest('c',{complement:'Apto 2'})],[]);
+  assert.equal(overview.addressCount,1);assert.equal(overview.invitationCount,3);
+});
+test('seventeen guests with three family groups and two singles produce five invitations',()=>{
+  const ids=Array.from({length:17},(_,i)=>`p${String(i).padStart(2,'0')}`);
+  let groups=ids.map(id=>[id]);
+  for(const selection of [ids.slice(0,6),ids.slice(6,11),ids.slice(11,15)])groups=regroupSelected(groups,selection,true);
+  assert.equal(groups.length,5);
+  const assignments=groups.flatMap(g=>g.map(id=>({id,group:g[0]})));
+  assert.ok(validPartition(assignments,ids));
+  const overview=buildMailingOverview(ids.map(id=>guest(id)),decisionsFor(groups));
+  assert.equal(overview.addressCount,1);assert.equal(overview.guestCount,17);assert.equal(overview.invitationCount,5);
+});
+test('partial selection moves only selected guests and preserves unselected groups',()=>{
+  const groups=regroupSelected([['a','b','c'],['d','e'],['f']],['b','d'],true);
+  assert.deepEqual(groups,[['a','c'],['b','d'],['e'],['f']]);
+  assert.deepEqual(regroupSelected(groups,['b','d'],false),[['a','c'],['b'],['d'],['e'],['f']]);
+});
+test('complete partition rejects missing, repeated and foreign IDs and invalid group representative',()=>{
+  assert.ok(validPartition([{id:'a',group:'a'},{id:'b',group:'a'}],['a','b']));
+  for(const invalid of [[{id:'a',group:'a'}],[{id:'a',group:'a'},{id:'a',group:'a'}],[{id:'a',group:'a'},{id:'b',group:'x'}],[{id:'a',group:'b'},{id:'b',group:'a'}]])assert.equal(validPartition(invalid,['a','b']),false);
+});
+test('explicit separations win over contradictory legacy positive links',()=>{
+  const groups=explicitGroups(['a','b','c'],[{a:'a',b:'b',together:true},{a:'b',b:'c',together:true},{a:'a',b:'c',together:false}]);
+  assert.ok(groups.some(g=>g.conflict));assert.equal(groups.length,2);assert.ok(!groups.some(g=>g.ids.includes('a')&&g.ids.includes('c')));
+});
+test('cross-address historical links stay visible for review, not counted as one invitation',()=>{
+  const overview=buildMailingOverview([guest('a'),guest('b',{number:'200'})],[{a:'a',b:'b',together:true}]);
+  assert.equal(overview.addressCount,2);assert.equal(overview.invitationCount,2);assert.equal(overview.cross.length,1);
+});
+test('Canadian and US base addresses normalize street types but preserve country and house number',()=>{
+  const usa={country:'US',street:'123 Main Street',city:'Boston',state:'MA',cep:'02108',number:'',neighborhood:''};
+  const ca={country:'CA',street:'123 Main St',city:'Toronto',state:'ON',cep:'M5V 1A1',number:'',neighborhood:''};
+  const overview=buildMailingOverview([guest('a',usa),guest('b',{...usa,street:'123 Main St.',complement:'Unit 3'}),guest('c',ca),guest('d',{...ca,street:'124 Main St'})],[]);
+  assert.equal(overview.addressCount,3);assert.equal(overview.invitationCount,4);
+});
+test('near street typo is a suggestion, not a silent merge of address counts',()=>{
+  const overview=buildMailingOverview([guest('a'),guest('b',{street:'Rua das Florez'})],[]);
+  assert.equal(overview.addressCount,2);assert.equal(overview.similar.length,1);
+});
+test('100 guests can be selected and repartitioned without duplicate membership',()=>{
+  const ids=Array.from({length:100},(_,i)=>`p${String(i).padStart(3,'0')}`);
+  const groups=regroupSelected(ids.map(id=>[id]),ids,true);
+  assert.equal(groups.length,1);assert.equal(groups[0].length,100);
+  assert.ok(validPartition(groups.flatMap(g=>g.map(id=>({id,group:g[0]}))),ids));
+  assert.equal(buildMailingOverview(ids.map(id=>guest(id)),decisionsFor(groups)).invitationCount,1);
+});
