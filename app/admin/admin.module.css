@@ -28,3 +28,23 @@
 .downloads { display:flex; flex-wrap:wrap; gap:8px; }
 .error { color:#922c25; background:#f8e6df; padding:12px; border-radius:5px; }
 @media(max-width:700px) { .guest { grid-template-columns:minmax(0,1fr); gap:10px; }.city { grid-template-columns:minmax(0,1fr) auto; }.city progress { grid-row:2; grid-column:1/-1; }.downloads { width:100%; }.listHeader .download { flex:1; }.stats { gap:6px; }.stats>div { padding:10px 8px; }.stats span { font-size:12px; } }
+.success { color:#285747; background:#e7efe5; padding:12px; border-radius:5px; }
+.household { border:1px solid #c8d4c9; background:#f3f6ee; border-radius:8px; padding:12px; margin:12px 0; }
+.groupLabel { font-size:13px; color:#315c4d; font-weight:600; padding:4px 0 12px; }
+.guest { grid-template-columns:minmax(0,1fr) minmax(0,1.5fr) minmax(80px,auto); }
+.delete { max-width:240px; }
+.delete summary { color:#922c25; cursor:pointer; font-size:14px; text-decoration:underline; padding:8px 0; }
+.delete p { font-size:13px; margin:6px 0; }
+.shell button.danger { background:#922c25; border-color:#922c25; }
+.reviewList { display:grid; gap:10px; }
+.review { padding:12px 0; border-top:1px solid #dfd4c4; overflow-wrap:anywhere; }
+.compare { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; margin:10px 0; }
+.compare address { font-style:normal; border:1px solid #dfd4c4; border-radius:6px; padding:10px; font-size:13px; overflow-wrap:anywhere; }
+.controls { display:flex; flex-wrap:wrap; gap:8px; margin:8px 0; }
+.manual { margin-top:12px; }
+.manual summary { cursor:pointer; color:#254b53; font-weight:500; padding:8px 0; }
+.manualForm { display:grid; gap:10px; }
+.manualForm label { display:grid; gap:5px; min-width:0; }
+.manualForm select { width:100%; max-width:100%; border:1px solid #b9b6a9; border-radius:6px; padding:10px; background:#fff; color:#183b43; font:inherit; }
+.shell summary:focus-visible,.shell select:focus-visible { outline:3px solid #94694b; outline-offset:3px; }
+@media(max-width:700px) { .guest,.compare { grid-template-columns:minmax(0,1fr); } .delete { max-width:none; } }

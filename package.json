@@ -15,8 +15,9 @@
     "qa:editorial": "node scripts/editorial_visual_qa.mjs",
     "qa:security": "node scripts/security_qa.mjs",
     "qa:integration": "node --experimental-strip-types scripts/security_integration_qa.mjs",
+    "qa:households": "node --experimental-strip-types scripts/admin_households_integration_qa.mjs",
     "test:security": "node --experimental-strip-types --test scripts/security-unit.test.mjs",
-    "test": "npm run test:opening && npm run test:security",
+    "test": "npm run test:opening && npm run test:security && node --experimental-strip-types --test scripts/household-matching.test.mjs",
     "test:opening": "node --experimental-strip-types --test scripts/opening-probe.test.mjs",
     "qa:opening": "node scripts/opening_qa.mjs",
     "export:invitations": "node scripts/export_invitations.mjs"

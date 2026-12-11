@@ -200,3 +200,44 @@ export async function inspectQaIsolation(databaseUrl) {
   assert.equal(state.migration002, true, `Migration 002 is incomplete: ${JSON.stringify(state.missing)}`);
   return state;
 }
+
+export async function inspectQaHouseholdsMigration(databaseUrl) {
+  const isolation = await inspectQaIsolation(databaseUrl);
+  const sql = qaSql(databaseUrl);
+  const [, readOnlyRows, tableRows, columns, indexes, constraints, counts] = await sql.transaction([
+    sql`SET TRANSACTION READ ONLY`,
+    sql`SELECT current_setting('transaction_read_only') AS read_only`,
+    sql`SELECT to_regclass('public.admin_household_decisions') IS NOT NULL AS admin_household_decisions`,
+    sql`SELECT column_name
+      FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'admin_household_decisions'
+      ORDER BY ordinal_position`,
+    sql`SELECT indexname
+      FROM pg_indexes
+      WHERE schemaname = 'public' AND tablename = 'admin_household_decisions'`,
+    sql`SELECT constraint_info.contype, constraint_info.confdeltype, pg_get_constraintdef(constraint_info.oid) AS definition
+      FROM pg_constraint AS constraint_info
+      JOIN pg_class AS relation ON relation.oid = constraint_info.conrelid
+      JOIN pg_namespace AS namespace ON namespace.oid = relation.relnamespace
+      WHERE namespace.nspname = 'public' AND relation.relname = 'admin_household_decisions'`,
+    sql`SELECT count(*)::int AS decisions FROM admin_household_decisions`,
+  ], { isolationLevel: "Serializable" });
+  assert.equal(readOnlyRows[0].read_only, "on", "Migration 003 probe is not read-only.");
+  assert.equal(tableRows[0].admin_household_decisions, true, "Migration 003 table is missing.");
+  assert.deepEqual(columns.map((row) => row.column_name), ["invitation_a", "invitation_b", "together", "updated_at"]);
+  const indexNames = new Set(indexes.map((row) => row.indexname));
+  assert.ok(indexNames.has("admin_household_decisions_pkey"), "Migration 003 primary-key index is missing.");
+  assert.ok(indexNames.has("admin_household_decisions_b_idx"), "Migration 003 secondary index is missing.");
+  assert.equal(constraints.filter((row) => row.contype === "p").length, 1, "Migration 003 primary key is missing.");
+  assert.equal(constraints.filter((row) => row.contype === "c").length, 1, "Migration 003 ordering check is missing.");
+  const foreignKeys = constraints.filter((row) => row.contype === "f");
+  assert.equal(foreignKeys.length, 2, "Migration 003 must have two foreign keys.");
+  assert.equal(foreignKeys.every((row) => row.confdeltype === "c"), true, "Migration 003 foreign keys must cascade on delete.");
+  assert.equal(counts[0].decisions, 0, "QA household decisions are not empty; refusing every write.");
+  return {
+    ...isolation,
+    migration003: true,
+    householdDecisions: 0,
+    householdConstraints: { primaryKey: true, orderedPairCheck: true, cascadingForeignKeys: 2 },
+  };
+}
