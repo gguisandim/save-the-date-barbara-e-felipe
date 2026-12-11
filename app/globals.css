@@ -899,3 +899,12 @@ html:has(.experience-shell:not([data-opening-state="ready"])) {
 @media (prefers-reduced-motion: reduce) { .opening-loader-boat, .opening-loader-waves, .opening-loader-indicator span { animation: none; } }
 
 .opening-loader-retry { touch-action: manipulation; }
+
+
+/* Closing photo: shift the mobile framing right to crop the right-side arm. */
+@media (max-width:767px) {
+  .closing-chapter > img {
+    object-position:42% center;
+    transform:scale(1.08);
+  }
+}
