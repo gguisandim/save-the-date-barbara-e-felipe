@@ -6,7 +6,6 @@ const primaryEngravings = [
   { name: "beach-chairs", ratio: 850 / 686, x: .87, y: .40, scale: 1.08, opacity: .16 },
   { name: "wave", ratio: 850 / 491, x: .08, y: .51, scale: 1.15, opacity: .19 },
   { name: "shell", ratio: 850 / 824, x: .82, y: .57, scale: .85, opacity: .17 },
-  { name: "fish", ratio: 850 / 269, x: .85, y: .69, scale: 1, opacity: .16 },
   { name: "oars", ratio: 850 / 392, x: .20, y: .76, scale: 1, opacity: .15 },
   { name: "crab", ratio: 850 / 511, x: .10, y: .89, scale: .95, opacity: .16 },
   { name: "coconut", ratio: 685 / 850, x: .88, y: .94, scale: .95, opacity: .15 },
@@ -15,11 +14,11 @@ const primaryEngravings = [
 // Additional prints use the same original artwork, with a different rhythm and scale.
 const repeats = [
   ["shell", .12, .035, .72], ["wave", .82, .04, .82],
-  ["fish", .22, .17, .82], ["coconut", .78, .23, .68],
+  ["coconut", .78, .23, .68],
   ["oars", .15, .43, .84], ["sun", .91, .49, .72],
   ["palm", .90, .63, .85], ["crab", .12, .65, .76],
   ["beach-chairs", .13, .82, .86], ["shell", .83, .85, .65],
-  ["fish", .30, .97, .88], ["wave", .75, .98, .82],
+  ["wave", .75, .98, .82],
 ] as const;
 
 export const editorialEngravings = [
@@ -45,9 +44,9 @@ export function placeEditorialEngravings(width: number, height: number, content:
   const artGap = mobile ? 12 : 22;
   const step = mobile ? 8 : 16;
   const placed: { rect: EngravingRect; name: string }[] = [];
-  return editorialEngravings.map((art, index) => {
+  return editorialEngravings.map((art) => {
     // Narrow screens benefit from fewer, more legible repetitions.
-    if (mobile && art.secondary && ![10, 12, 14, 15, 16, 18, 20, 21].includes(index)) return null;
+    if (mobile && art.secondary && !["shell-repeat-0", "oars-repeat-3", "sun-repeat-4", "palm-repeat-5", "beach-chairs-repeat-7", "wave-repeat-9"].includes(art.id)) return null;
     for (const factor of (art.secondary ? [1, .82, .66, .54] : [1, .86, .72, .58, .46])) {
       const size = base * art.scale * factor;
       const w = Math.round(size * Math.min(1, art.ratio));
