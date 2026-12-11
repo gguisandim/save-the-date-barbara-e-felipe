@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import type { InvitationAddress } from "./invitation.ts";
+import type { HouseholdDecision } from "./household-matching.ts";
 import {
   decryptInvitationAddress,
   encryptInvitationAddress,
@@ -87,16 +88,20 @@ export async function listAdminInvitationsWithDiagnostics(): Promise<AdminInvita
   const sql = getDatabase();
   const stored = await sql`SELECT id, encrypted_payload, iv, auth_tag, created_at
     FROM invitation_addresses ORDER BY created_at DESC, id`;
+  return decodeAdminInvitations(stored);
+}
+
+function decodeAdminInvitations(stored: Record<string, unknown>[]): AdminInvitationList {
   const rows: AdminInvitation[] = [];
   const corruptedIds: string[] = [];
   for (const row of stored) {
     try {
       const address = decryptInvitationAddress({
-        encryptedPayload: row.encrypted_payload,
-        iv: row.iv,
-        authTag: row.auth_tag,
+        encryptedPayload: String(row.encrypted_payload),
+        iv: String(row.iv),
+        authTag: String(row.auth_tag),
       });
-      rows.push({ ...address, country: address.country ?? "BR", id: row.id, createdAt: new Date(row.created_at).toISOString() });
+      rows.push({ ...address, country: address.country ?? "BR", id: String(row.id), createdAt: (row.created_at instanceof Date ? row.created_at : new Date(String(row.created_at))).toISOString() });
     } catch {
       corruptedIds.push(String(row.id));
     }
@@ -108,6 +113,25 @@ export async function listAdminInvitations(): Promise<AdminInvitation[]> {
   const result = await listAdminInvitationsWithDiagnostics();
   if (result.corruptedIds.length) throw new Error("Corrupted invitation records detected.");
   return result.rows;
+}
+
+// Read the guest list and saved decisions from the same read-only snapshot.
+// Both data queries are gated by the current session, including concurrent revocation.
+export async function listAdminMailingSnapshot(tokenHash: string): Promise<{ rows: AdminInvitation[]; decisions: HouseholdDecision[] } | null> {
+  const sql = getDatabase();
+  const [sessions, stored, decisions] = await sql.transaction([
+    sql`SELECT 1 FROM admin_sessions WHERE token_hash=${tokenHash} AND expires_at>NOW() LIMIT 1`,
+    sql`SELECT id, encrypted_payload, iv, auth_tag, created_at FROM invitation_addresses
+      WHERE EXISTS (SELECT 1 FROM admin_sessions WHERE token_hash=${tokenHash} AND expires_at>NOW())
+      ORDER BY created_at DESC, id`,
+    sql`SELECT invitation_a, invitation_b, together FROM admin_household_decisions
+      WHERE EXISTS (SELECT 1 FROM admin_sessions WHERE token_hash=${tokenHash} AND expires_at>NOW())
+      ORDER BY invitation_a, invitation_b`,
+  ], { isolationLevel: "RepeatableRead", readOnly: true });
+  if (sessions.length !== 1) return null;
+  const result = decodeAdminInvitations(stored);
+  if (result.corruptedIds.length) throw new Error("Corrupted invitation records detected.");
+  return { rows: result.rows, decisions: decisions.map(row => ({ a: String(row.invitation_a), b: String(row.invitation_b), together: row.together === true })) };
 }
 
 // Shared, durable login throttling across serverless instances. Store hashed IPs only.

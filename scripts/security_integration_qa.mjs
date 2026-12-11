@@ -258,7 +258,13 @@ try {
   assert.match(xlsxResponse.headers()["content-type"], /spreadsheetml/);
   const xlsx = await xlsxResponse.body();
   assert.equal(xlsx.subarray(0, 2).toString("ascii"), "PK");
-  report.exports = { csv: true, xlsx: true, rows: 9, minimizedColumns: 9, noStore: csvResponse.headers()["cache-control"].includes("no-store") };
+  assert.match(csv.split("\r\n")[0], /Grupo de convite/u);
+  const groupedResponse = await context.request.get("/admin/export?scope=groups");
+  assert.equal(groupedResponse.status(), 200);
+  const groupedCsv = await groupedResponse.text();
+  assert.match(groupedCsv.split("\r\n")[0], /Grupo de convite.*Pessoas/u);
+  assert.equal(groupedCsv.trim().split("\r\n").length, 10);
+  report.exports = { csv: true, groupedCsv: true, xlsx: true, rows: 9, individualColumns: 10, noStore: csvResponse.headers()["cache-control"].includes("no-store") };
 
   const target = stored[0];
   const changedTag = Buffer.from(target.auth_tag, "base64");

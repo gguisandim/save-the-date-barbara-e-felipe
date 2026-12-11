@@ -41,17 +41,40 @@ function xmlText(value: string) {
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDFFF]/gu, '\uFFFD')
     .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 }
-export function invitationXlsx(rows: AdminInvitation[]) {
-  const values = invitationExportRows(rows);
-  const last = `${String.fromCharCode(64 + values[0].length)}${values.length}`;
-  const sheetRows = values.map((row, i) => `<row r="${i+1}"${i === 0 ? ' ht="23" customHeight="1"' : ''}>${row.map((v,j) => `<c r="${String.fromCharCode(65+j)}${i+1}" t="inlineStr"${i === 0 ? ' s="1"' : ''}><is><t xml:space="preserve">${xmlText(v)}</t></is></c>`).join('')}</row>`).join('');
-  const widths = [34, 21, 26, 42, 16, 30, 24, 25, 24].map((w,i) => `<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('');
-  return zip({
-    '[Content_Types].xml': declaration + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>',
+export type WorkbookSheet = { name: string; values: (string | number)[][]; widths: number[]; filter?: boolean; wrapColumns?: number[] };
+function columnName(index: number) {
+  let result = "";
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) result = String.fromCharCode(65 + (n - 1) % 26) + result;
+  return result;
+}
+function worksheet({ values, widths, filter = true, wrapColumns = [] }: WorkbookSheet) {
+  const last = `${columnName(values[0].length - 1)}${values.length}`;
+  const sheetRows = values.map((row, i) => {
+    const lines = i === 0 ? 1 : Math.max(1, ...wrapColumns.map(j => String(row[j] ?? "").split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / Math.max(1, (widths[j] ?? 24) * 0.85))), 0)));
+    const height = i === 0 ? ' ht="23" customHeight="1"' : lines > 1 ? ` ht="${Math.min(409, 16 * lines + 4)}" customHeight="1"` : '';
+    return `<row r="${i+1}"${height}>${row.map((v,j) => {
+    const address = `${columnName(j)}${i+1}`;
+    if (typeof v === "number" && Number.isFinite(v)) return `<c r="${address}" s="2" t="n"><v>${v}</v></c>`;
+    return `<c r="${address}" t="inlineStr"${i === 0 ? ' s="1"' : wrapColumns.includes(j) ? ' s="3"' : ' s="0"'}><is><t xml:space="preserve">${xmlText(String(v))}</t></is></c>`;
+  }).join('')}</row>`;
+  }).join('');
+  const cols = widths.map((w,i) => `<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('');
+  return declaration + `<worksheet xmlns="${ns}"><dimension ref="A1:${last}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="16"/><cols>${cols}</cols><sheetData>${sheetRows}</sheetData>${filter ? `<autoFilter ref="A1:${last}"/>` : ''}</worksheet>`;
+}
+export function writeWorkbook(sheets: WorkbookSheet[]) {
+  const overrides = sheets.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('');
+  const sheetList = sheets.map((s,i) => `<sheet name="${xmlText(s.name).replaceAll('"', '&quot;')}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('');
+  const sheetRels = sheets.map((_,i) => `<Relationship Id="rId${i+1}" Type="${rel}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('');
+  const entries: Record<string,string> = {
+    '[Content_Types].xml': declaration + `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${overrides}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`,
     '_rels/.rels': declaration + `<Relationships xmlns="${pkg}"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-    'xl/workbook.xml': declaration + `<workbook xmlns="${ns}" xmlns:r="${rel}"><sheets><sheet name="Convidados" sheetId="1" r:id="rId1"/></sheets></workbook>`,
-    'xl/_rels/workbook.xml.rels': declaration + `<Relationships xmlns="${pkg}"><Relationship Id="rId1" Type="${rel}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${rel}/styles" Target="styles.xml"/></Relationships>`,
-    'xl/styles.xml': declaration + `<styleSheet xmlns="${ns}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF254B53"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="49" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
-    'xl/worksheets/sheet1.xml': declaration + `<worksheet xmlns="${ns}"><dimension ref="A1:${last}"/><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="16"/><cols>${widths}</cols><sheetData>${sheetRows}</sheetData><autoFilter ref="A1:${last}"/></worksheet>`,
-  });
+    'xl/workbook.xml': declaration + `<workbook xmlns="${ns}" xmlns:r="${rel}"><sheets>${sheetList}</sheets></workbook>`,
+    'xl/_rels/workbook.xml.rels': declaration + `<Relationships xmlns="${pkg}">${sheetRels}<Relationship Id="rId${sheets.length+1}" Type="${rel}/styles" Target="styles.xml"/></Relationships>`,
+    'xl/styles.xml': declaration + `<styleSheet xmlns="${ns}"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF254B53"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="4"><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/><xf numFmtId="49" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center"/></xf><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
+  };
+  sheets.forEach((s,i) => { entries[`xl/worksheets/sheet${i+1}.xml`] = worksheet(s); });
+  return zip(entries);
+}
+export function invitationXlsx(rows: AdminInvitation[]) {
+  return writeWorkbook([{name:"Convidados", values:invitationExportRows(rows), widths:[34,21,26,42,16,30,24,25,24]}]);
 }

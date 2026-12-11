@@ -8,9 +8,12 @@ export function invitationExportRows(rows: AdminInvitation[]): string[][] {
 
 function csvCell(value: unknown) {
   let text = String(value ?? "");
-  if (/^[\s]*[=+@-]/u.test(text) || /^[\t\r\n]/u.test(text) || /^\d+$/u.test(text)) text = "'" + text;
+  if (typeof value !== "number" && (/^[\s]*[=+@-]/u.test(text) || /^[\t\r\n]/u.test(text) || /^\d+$/u.test(text))) text = "'" + text;
   return '"' + text.replaceAll('"', '""') + '"';
 }
+export function csvTable(values: (string | number)[][]) {
+  return "\uFEFF" + values.map(line => line.map(csvCell).join(";")).join("\r\n") + "\r\n";
+}
 export function invitationCsv(rows: AdminInvitation[]) {
-  return "\uFEFF" + invitationExportRows(rows).map(line => line.map(csvCell).join(";")).join("\r\n") + "\r\n";
+  return csvTable(invitationExportRows(rows));
 }

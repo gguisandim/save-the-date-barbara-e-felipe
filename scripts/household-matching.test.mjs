@@ -73,3 +73,79 @@ test('100 guests can be selected and repartitioned without duplicate membership'
   assert.ok(validPartition(groups.flatMap(g=>g.map(id=>({id,group:g[0]}))),ids));
   assert.equal(buildMailingOverview(ids.map(id=>guest(id)),decisionsFor(groups)).invitationCount,1);
 });
+
+import {mailingExportTables, mailingWorkbook, mailingCsv} from '../lib/mailing-export.ts';
+import {inflateRawSync} from 'node:zlib';
+function exportZipEntries(buffer) {
+  const files=new Map();
+  for(let offset=0; buffer.readUInt32LE(offset)===0x04034b50;) {
+    const size=buffer.readUInt32LE(offset+18), n=buffer.readUInt16LE(offset+26), e=buffer.readUInt16LE(offset+28);
+    const name=buffer.subarray(offset+30,offset+30+n).toString();
+    const start=offset+30+n+e;
+    files.set(name,inflateRawSync(buffer.subarray(start,start+size)).toString('utf8'));
+    offset=start+size;
+  }
+  return files;
+}
+test('mailing exports match dashboard for five guests, two addresses and three invitations',()=>{
+  const rows=[guest('a'),guest('b'),guest('c'),guest('d'),guest('e',{number:'200'})];
+  const decisions=decisionsFor([['a','b','c']]);
+  const tables=mailingExportTables(rows,decisions), overview=buildMailingOverview(rows,decisions);
+  const totals=Object.fromEntries(tables.summary.slice(1));
+  assert.equal(totals['Convidados cadastrados'],overview.guestCount);
+  assert.equal(totals['Endereços-base distintos'],2);
+  assert.equal(totals['Convites estimados'],3);
+  assert.equal(tables.guestRows.length,6);assert.equal(tables.groupRows.length,4);
+  assert.equal(tables.groupRows.slice(1).reduce((n,r)=>n+r[3],0),5);
+  const counts=new Map();for(const r of tables.guestRows.slice(1))counts.set(r[9],(counts.get(r[9])||0)+1);
+  for(const r of tables.groupRows.slice(1))assert.equal(counts.get(r[0]),r[3]);
+});
+test('export respects saved partition of seventeen people and never groups unconfirmed guests',()=>{
+  const rows=Array.from({length:17},(_,i)=>guest(`p${String(i).padStart(2,'0')}`));
+  const ids=rows.map(r=>r.id), decisions=decisionsFor([ids.slice(0,6),ids.slice(6,11),ids.slice(11,15)]);
+  const tables=mailingExportTables(rows,decisions);
+  assert.deepEqual(tables.groupRows.slice(1).map(r=>r[3]).sort((a,b)=>a-b),[1,1,4,5,6]);
+  assert.equal(mailingExportTables(rows,[]).groupRows.length,18);
+});
+test('export reflects deletion and subsequent changes in saved grouping',()=>{
+  const rows=[guest('a'),guest('b'),guest('c')], decisions=decisionsFor([['a','b','c']]);
+  assert.equal(mailingExportTables(rows,decisions).groupRows.length,2);
+  const deleted=mailingExportTables(rows.slice(1),decisions);
+  assert.equal(deleted.groupRows[1][3],2);assert.ok(!mailingCsv(deleted,'guests').includes('Fictício a'));
+  assert.equal(mailingExportTables(rows,[{a:'a',b:'b',together:false}]).groupRows.length,4);
+});
+test('export flags conflicting address and legacy group decisions instead of silently choosing a verified destination',()=>{
+  const rows=[guest('a',{complement:'Apt 2'}),guest('b',{complement:'Apt 3',cep:'66000001'}),guest('c')];
+  const tables=mailingExportTables(rows,[{a:'a',b:'b',together:true},{a:'b',b:'c',together:true},{a:'a',b:'c',together:false}]);
+  assert.equal(tables.groupRows.length,3);
+  assert.ok(tables.groupRows.slice(1).some(r=>/REVISAR:.*diferenças no endereço/.test(r[1])));
+  assert.ok(tables.groupRows.slice(1).some(r=>/decisões conflitantes/.test(r[1])));
+  assert.ok(tables.guestRows.some(r=>r.includes('Apt 3')));
+});
+test('cross-address links are review flags and do not reduce invitation counts',()=>{
+  const tables=mailingExportTables([guest('a'),guest('b',{street:'Rua das Florez'})],[{a:'a',b:'b',together:true}]);
+  assert.equal(tables.groupRows.length,3);
+  for(const row of tables.groupRows.slice(1))assert.match(row[1],/REVISAR:/);
+});
+test('new workbook has three linked sheets and literal postal codes and formula-like names',()=>{
+  const rows=[guest('a',{country:'US',street:'123 Main Street',city:'Boston',state:'MA',cep:'02108',number:'',neighborhood:'',fullName:' =HYPERLINK("example")'}),guest('b',{country:'CA',street:'123 Main Street',city:'Ottawa',state:'ON',cep:'K1A 0B1',number:'',neighborhood:'',fullName:'Zoë & <Chen>'}),guest('c')];
+  const tables=mailingExportTables(rows,[]), files=exportZipEntries(mailingWorkbook(tables));
+  assert.match(files.get('xl/workbook.xml'),/name="Resumo".*name="Convidados".*name="Convites para envio"/);
+  assert.match(files.get('[Content_Types].xml'),/sheet3\.xml/);
+  assert.match(files.get('xl/_rels/workbook.xml.rels'),/worksheets\/sheet3\.xml/);
+  for(const index of [1,2,3])assert.doesNotMatch(files.get(`xl/worksheets/sheet${index}.xml`),/<f[ >]/);
+  for(const index of [2,3]){
+    const sheet=files.get(`xl/worksheets/sheet${index}.xml`);
+    assert.match(sheet,/>02108</);assert.match(sheet,/>K1A 0B1</);assert.match(sheet,/Zoë &amp; &lt;Chen&gt;/);assert.match(sheet,/t="inlineStr"/);
+  }
+  assert.match(files.get('xl/worksheets/sheet1.xml'),/t="n"><v>3<\/v>/);
+  for(const mode of ['guests','groups']){
+    const csv=mailingCsv(tables,mode);assert.match(csv,/"'02108"/);assert.match(csv,/"' =HYPERLINK/);assert.doesNotMatch(csv,/encrypted_payload|auth_tag|token_hash|created_at/i);
+  }
+});
+test('empty export retains all three sheets, headers and zero counts',()=>{
+  const tables=mailingExportTables([],[]);
+  assert.equal(tables.guestRows.length,1);assert.equal(tables.groupRows.length,1);
+  assert.equal(Object.fromEntries(tables.summary.slice(1))['Convites estimados'],0);
+  assert.equal(exportZipEntries(mailingWorkbook(tables)).has('xl/worksheets/sheet3.xml'),true);
+});
