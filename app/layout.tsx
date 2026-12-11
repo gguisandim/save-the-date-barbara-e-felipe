@@ -11,7 +11,22 @@ export const metadata: Metadata = {
     title: "Bárbara & Felipe · Save the Date",
     description: `${WEDDING_DATE.longLabel}. Reserve essa data.`,
     type: "website",
-    images: [{ url: "/photos/img_6359.webp", width: 2400, height: 1600 }],
+    url: "/",
+    locale: "pt_BR",
+    siteName: "Bárbara & Felipe",
+    images: [{
+      url: "/photos/share-horizon-v2.jpg",
+      width: 1200,
+      height: 630,
+      type: "image/jpeg",
+      alt: "Bárbara e Felipe no veleiro, olhando para o horizonte",
+    }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Bárbara & Felipe · Save the Date",
+    description: `${WEDDING_DATE.longLabel}. Reserve essa data.`,
+    images: ["/photos/share-horizon-v2.jpg"],
   },
 };
 export const viewport: Viewport = { themeColor: "#16343d", width: "device-width", initialScale: 1 };
