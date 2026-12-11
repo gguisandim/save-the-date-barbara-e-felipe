@@ -5,7 +5,7 @@ export const SESSION_SECONDS = 8 * 60 * 60;
 
 function configuredPassword() {
   const password = process.env.ADMIN_PASSWORD;
-  return password && password.length >= 16 ? password : null;
+  return password && password.length >= 8 ? password : null;
 }
 export function adminConfigured() { return configuredPassword() !== null; }
 export function passwordMatches(value: string) {

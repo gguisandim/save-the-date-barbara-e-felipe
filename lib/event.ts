@@ -21,7 +21,7 @@ export const OCEAN_MEDIA = {
 } as const;
 
 const venueName = "Casa Cachoeiri";
-const venueLocation = "Av. Farol Velho s/n, Ilha do Ataláia, Salinópolis/PA, Farol Velho";
+const venueLocation = "Rua do Farol, Salinópolis – PA, Brasil";
 
 export const EVENT = {
   names: "Bárbara & Felipe",

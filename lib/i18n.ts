@@ -149,8 +149,8 @@ export const translations: Record<Locale, TranslationDictionary> = {
       date: "7 de agosto de 2027",
       mapsLink: "Ver no Google Maps",
       weddingIntro: "para o casamento de",
-      quoteLine1: "(você deságua em mim,",
-      quoteLine2: "e eu, oceano)",
+      quoteLine1: " ''você deságua em mim,",
+      quoteLine2: "e eu, oceano'' ",
     },
     photos: {
       sunset: "Bárbara abraça Felipe no veleiro, junto ao mar",
@@ -259,8 +259,8 @@ export const translations: Record<Locale, TranslationDictionary> = {
       date: "August 7, 2027",
       mapsLink: "View on Google Maps",
       weddingIntro: "for the wedding of",
-      quoteLine1: "(você deságua em mim,",
-      quoteLine2: "e eu, oceano)",
+      quoteLine1: " ''você deságua em mim,",
+      quoteLine2: "e eu, oceano'' ",
     },
     photos: {
       sunset: "Bárbara embraces Felipe on the sailboat by the sea",
