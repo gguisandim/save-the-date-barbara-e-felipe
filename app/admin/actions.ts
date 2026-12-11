@@ -2,9 +2,8 @@
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { revalidatePath } from "next/cache";
-import { ADMIN_COOKIE, SESSION_SECONDS, adminConfigured, createAdminSession, passwordMatches, verifyAdminSession } from "@/lib/admin-session";
-import { reserveAdminLoginAttempt, setInvitationReceived } from "@/lib/invitations-repository";
+import { ADMIN_COOKIE, SESSION_SECONDS, adminConfigured, createAdminSession, passwordMatches } from "@/lib/admin-session";
+import { reserveAdminLoginAttempt } from "@/lib/invitations-repository";
 
 export async function login(formData: FormData) {
   if (!adminConfigured()) redirect("/admin?erro=config");
@@ -25,16 +24,5 @@ export async function login(formData: FormData) {
 
 export async function logout() {
   (await cookies()).set(ADMIN_COOKIE, "", { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "strict", path: "/admin", maxAge: 0 });
-  redirect("/admin");
-}
-
-export async function updateReceived(formData: FormData) {
-  if (!verifyAdminSession((await cookies()).get(ADMIN_COOKIE)?.value)) redirect("/admin");
-  const id = formData.get("id");
-  const value = formData.get("received");
-  if (typeof id !== "string" || !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id) || (value !== "true" && value !== "false")) redirect("/admin?erro=registro");
-  try { await setInvitationReceived(id, value === "true"); }
-  catch { redirect("/admin?erro=banco"); }
-  revalidatePath("/admin");
   redirect("/admin");
 }

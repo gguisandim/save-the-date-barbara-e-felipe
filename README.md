@@ -107,5 +107,5 @@ O script descriptografa os dados localmente e escreve `.data/convidados-<data>.c
 
 1. No SQL Editor do Neon, execute `sql/admin.sql` no banco das solicitações. A migração preserva todos os registros existentes.
 2. Na Vercel, crie a variável secreta `ADMIN_PASSWORD` em Production. Use uma senha aleatória forte (mínimo 16 caracteres; exemplo de geração: `node -e "console.log(require('crypto').randomBytes(24).toString('base64url'))"`). Preserve `INVITATION_DATA_KEY` original e `DATABASE_URL`.
-3. Publique o código e abra `/admin`. O painel exibe solicitações, endereços, recebimentos marcados manualmente e totais por cidade. O botão de exportação baixa CSV UTF-8 para Excel. Não é um RSVP e não consulta transportadoras.
+3. Publique o código e abra `/admin`. O painel exibe endereços cadastrados e totais por cidade e estado. As exportações privadas baixam CSV UTF-8 ou Excel (.xlsx). A coluna antiga `received_at`, se existir, não é utilizada nem removida. Não é um RSVP e não consulta transportadoras.
 4. Sessão de oito horas com cookie HttpOnly, SameSite Strict e Secure em produção; login limitado a cinco tentativas por IP e quarenta no total em 15 minutos, persistido no Neon. Trocar a senha invalida as sessões. Não compartilhe planilhas publicamente.

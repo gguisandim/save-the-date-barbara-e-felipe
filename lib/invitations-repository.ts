@@ -61,26 +61,19 @@ export async function saveInvitationWithRateLimit(
 export type AdminInvitation = InvitationAddress & {
   id: string;
   createdAt: string;
-  receivedAt: string | null;
 };
 
 export async function listAdminInvitations(): Promise<AdminInvitation[]> {
   const sql = getDatabase();
   const key = getEncryptionKey();
-  const rows = await sql`SELECT id, encrypted_payload, iv, auth_tag, created_at, received_at
+  const rows = await sql`SELECT id, encrypted_payload, iv, auth_tag, created_at
     FROM invitation_addresses ORDER BY created_at DESC, id`;
   return rows.map(row => {
     const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(row.iv, "base64"));
     decipher.setAuthTag(Buffer.from(row.auth_tag, "base64"));
     const address = JSON.parse(Buffer.concat([decipher.update(Buffer.from(row.encrypted_payload, "base64")), decipher.final()]).toString("utf8")) as InvitationAddress;
-    return { ...address, id: row.id, createdAt: new Date(row.created_at).toISOString(), receivedAt: row.received_at ? new Date(row.received_at).toISOString() : null };
+    return { ...address, id: row.id, createdAt: new Date(row.created_at).toISOString() };
   });
-}
-
-export async function setInvitationReceived(id: string, received: boolean) {
-  const sql = getDatabase();
-  if (received) await sql`UPDATE invitation_addresses SET received_at = COALESCE(received_at, NOW()) WHERE id = ${id}::uuid`;
-  else await sql`UPDATE invitation_addresses SET received_at = NULL WHERE id = ${id}::uuid`;
 }
 
 // Shared, durable login throttling across serverless instances. Store hashed IPs only.
