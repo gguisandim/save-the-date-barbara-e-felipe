@@ -180,11 +180,11 @@ export function EditorialStory() {
   const triggerRef = useRef<HTMLButtonElement | null>(null);
 
   const photos: EditorialPhoto[] = [
-    { key: "main", src: "/photos/editorial-embrace.webp", className: "act-photo-main", label: t.photos.sunset, sizes: "(max-width: 767px) 82vw, (max-width: 1024px) 68vw, 42vw" },
-    { key: "sail", src: "/photos/img_6354.webp", className: "act-photo-sail", label: t.photos.sail, sizes: "(max-width: 767px) 47vw, (max-width: 1024px) 34vw, 24vw" },
-    { key: "look", src: "/photos/img_6360.webp", className: "act-photo-look", label: t.photos.look, sizes: "(max-width: 767px) 70vw, (max-width: 1024px) 48vw, 28vw" },
-    { key: "water", src: "/photos/033.webp", className: "act-photo-water", label: t.photos.water, sizes: "(max-width: 767px) 44vw, (max-width: 1024px) 38vw, 22vw" },
-    { key: "kiss", src: "/photos/img_6355.webp", className: "act-photo-kiss", label: t.photos.kiss, sizes: "(max-width: 767px) 78vw, (max-width: 1024px) 60vw, 34vw" },
+    { key: "main", src: "/photos/editorial-embrace.webp", className: "act-photo-main", label: t.photos.sunset, sizes: "(max-width: 767px) 65vw, (max-width: 1024px) 68vw, 42vw" },
+    { key: "sail", src: "/photos/img_6354.webp", className: "act-photo-sail", label: t.photos.sail, sizes: "(max-width: 767px) 65vw, (max-width: 1024px) 34vw, 24vw" },
+    { key: "look", src: "/photos/img_6360.webp", className: "act-photo-look", label: t.photos.look, sizes: "(max-width: 767px) 65vw, (max-width: 1024px) 48vw, 28vw" },
+    { key: "water", src: "/photos/033.webp", className: "act-photo-water", label: t.photos.water, sizes: "(max-width: 767px) 65vw, (max-width: 1024px) 38vw, 22vw" },
+    { key: "kiss", src: "/photos/img_6355.webp", className: "act-photo-kiss", label: t.photos.kiss, sizes: "(max-width: 767px) 65vw, (max-width: 1024px) 60vw, 34vw" },
   ];
   const byKey = Object.fromEntries(photos.map((photo) => [photo.key, photo])) as Record<PhotoKey, EditorialPhoto>;
 

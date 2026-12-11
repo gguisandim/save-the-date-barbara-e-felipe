@@ -45,8 +45,8 @@ export function placeEditorialEngravings(width: number, height: number, content:
   const step = mobile ? 8 : 16;
   const placed: { rect: EngravingRect; name: string }[] = [];
   return editorialEngravings.map((art) => {
-    // Narrow screens benefit from fewer, more legible repetitions.
-    if (mobile && art.secondary && !["shell-repeat-0", "oars-repeat-3", "sun-repeat-4", "palm-repeat-5", "beach-chairs-repeat-7", "wave-repeat-9"].includes(art.id)) return null;
+    // The taller mobile album has room for all motifs; collision checks still
+    // hide any print that cannot fit without covering the content.
     for (const factor of (art.secondary ? [1, .82, .66, .54] : [1, .86, .72, .58, .46])) {
       const size = base * art.scale * factor;
       const w = Math.round(size * Math.min(1, art.ratio));
