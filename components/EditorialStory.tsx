@@ -241,8 +241,10 @@ export function InvitationAct() {
   const { t } = useI18n();
 
   return (
-    <section className="experience-scene closing-chapter" id="convite">
-      <Image src="/photos/img_6359.webp" alt={t.photos.closing} fill sizes="100vw" quality={90} />
+    <section className="experience-scene closing-chapter closing-horizon-test" id="convite">
+      <div className="closing-horizon-photo">
+        <Image src="/photos/closing-horizon.webp" alt={t.photos.closing} fill sizes="(min-width: 900px) and (min-aspect-ratio: 6/5) 78vw, 100vw" quality={90} />
+      </div>
       <div className="closing-grade" aria-hidden="true" />
       <div className="closing-copy">
         <h2>{t.closing.titleLine1}<br /><em>{t.closing.titleLine2}</em></h2>

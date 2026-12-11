@@ -179,7 +179,7 @@ export const translations: Record<Locale, TranslationDictionary> = {
       kiss: "Bárbara e Felipe se beijando no barco",
       look: "Bárbara e Felipe olhando um para o outro",
       water: "Os pés de Bárbara e Felipe tocando a água",
-      closing: "Felipe beija Bárbara no veleiro durante o pôr do sol",
+      closing: "Bárbara e Felipe sentados no veleiro, olhando para o horizonte",
     },
     closing: {
       titleLine1: "Queremos você",
@@ -309,7 +309,7 @@ export const translations: Record<Locale, TranslationDictionary> = {
       kiss: "Bárbara and Felipe kissing on the boat",
       look: "Bárbara and Felipe looking at each other",
       water: "Bárbara and Felipe dipping their feet into the water",
-      closing: "Felipe kisses Bárbara on the sailboat at sunset",
+      closing: "Bárbara and Felipe sitting on the sailboat, looking toward the horizon",
     },
     closing: {
       titleLine1: "We want you",

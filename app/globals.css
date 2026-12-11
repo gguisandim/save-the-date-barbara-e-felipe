@@ -908,3 +908,91 @@ html:has(.experience-shell:not([data-opening-state="ready"])) {
     transform:scale(1.08);
   }
 }
+
+
+/* Experimental closing photograph: original portrait, with responsive art direction. */
+.closing-horizon-test {
+  background:#272b29;
+  min-height:max(740px, 100svh)!important;
+}
+.closing-horizon-test .closing-horizon-photo {
+  position:absolute;
+  inset:0;
+  z-index:-3;
+  overflow:hidden;
+}
+.closing-horizon-test .closing-horizon-photo > img {
+  object-fit:cover;
+  object-position:48% center;
+}
+.closing-horizon-test .closing-grade {
+  pointer-events:none;
+  background:linear-gradient(180deg,rgba(13,26,30,.65) 0%,rgba(13,26,30,.54) 28%,rgba(13,26,30,.16) 49%,transparent 64%,rgba(9,22,27,.64) 100%);
+}
+.closing-horizon-test .closing-copy {
+  top:clamp(76px, 10svh, 108px);
+  bottom:auto;
+  left:clamp(20px, 6vw, 58px);
+  right:clamp(20px, 6vw, 58px);
+  max-width:540px;
+}
+.closing-horizon-test .closing-copy h2 {
+  font-size:clamp(42px, 12vw, 67px);
+  margin:0 0 18px;
+  line-height:.98;
+  text-wrap:balance;
+}
+.closing-horizon-test .closing-copy > p:not(.chapter-label) {
+  max-width:470px;
+  font-size:clamp(13px, 3.5vw, 16px);
+  line-height:1.55;
+  margin:0 0 18px;
+  color:#fff8ed;
+}
+.closing-horizon-test .closing-copy > p.closing-date {
+  margin:0 0 14px;
+  font-size:12px;
+  color:#f0d2aa;
+}
+.closing-horizon-test .invitation-cta {
+  width:min(100%,430px);
+  min-height:52px;
+  padding:0 15px;
+  gap:12px;
+  background:rgba(15,41,48,.52);
+}
+.closing-horizon-test .invitation-cta:hover { background:#f3e6d3; }
+.closing-horizon-test .closing-copy small { color:rgba(255,248,237,.86); }
+.closing-horizon-test .back-to-top {
+  left:clamp(20px,6vw,58px);
+  right:auto;
+  bottom:22px;
+  font-size:9px;
+  letter-spacing:.1em;
+}
+@media (min-width:900px) and (min-aspect-ratio:6/5) {
+  .closing-horizon-test { min-height:max(620px,100svh)!important; }
+  .closing-horizon-test .closing-horizon-photo { left:22%; }
+  .closing-horizon-test .closing-horizon-photo > img { object-position:50% 81%; }
+  .closing-horizon-test .closing-grade {
+    background:linear-gradient(90deg,#272b29 0%,#272b29 22%,rgba(39,43,41,.90) 26%,rgba(26,32,31,.68) 32%,rgba(12,25,29,.20) 43%,transparent 62%),linear-gradient(0deg,rgba(9,22,27,.42),transparent 35%);
+  }
+  .closing-horizon-test .closing-copy {
+    top:50%;
+    bottom:auto;
+    left:7vw;
+    right:auto;
+    width:37%;
+    max-width:650px;
+    transform:translateY(-50%);
+  }
+  .closing-horizon-test .closing-copy h2 {
+    font-size:clamp(48px,5.45vw,100px);
+    margin:0 0 24px;
+    text-wrap:initial;
+  }
+  .closing-horizon-test .closing-copy > p:not(.chapter-label) { font-size:16px; margin-bottom:26px; }
+  .closing-horizon-test .closing-copy > p.closing-date { font-size:13px; margin-bottom:18px; }
+  .closing-horizon-test .invitation-cta { min-height:58px; }
+  .closing-horizon-test .back-to-top { left:7vw; }
+}
