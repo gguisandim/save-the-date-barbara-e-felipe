@@ -1,8 +1,8 @@
 import { getTranslations, type Locale } from "./i18n.ts";
 
-export const COUNTRIES = ["BR", "CA", "US"] as const;
+export const COUNTRIES = ["BR", "CA", "US", "IE"] as const;
 export type Country = (typeof COUNTRIES)[number];
-export const COUNTRY_NAMES: Record<Country, string> = { BR: "Brasil", CA: "Canadá", US: "Estados Unidos" };
+export const COUNTRY_NAMES: Record<Country, string> = { BR: "Brasil", CA: "Canadá", US: "Estados Unidos", IE: "Irlanda" };
 export const BRAZILIAN_STATES = [
   "AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS",
   "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC",
@@ -14,6 +14,8 @@ export const CANADIAN_PROVINCES = {
   NU: "Nunavut", ON: "Ontario", PE: "Prince Edward Island", QC: "Quebec",
   SK: "Saskatchewan", YT: "Yukon",
 } as const;
+// Republic of Ireland. Northern Ireland uses the UK postal system.
+export const IRISH_COUNTIES = ["Carlow", "Cavan", "Clare", "Cork", "Donegal", "Dublin", "Galway", "Kerry", "Kildare", "Kilkenny", "Laois", "Leitrim", "Limerick", "Longford", "Louth", "Mayo", "Meath", "Monaghan", "Offaly", "Roscommon", "Sligo", "Tipperary", "Waterford", "Westmeath", "Wexford", "Wicklow"] as const;
 export const US_STATES = {
   AL: "Alabama", AK: "Alaska", AZ: "Arizona", AR: "Arkansas", CA: "California",
   CO: "Colorado", CT: "Connecticut", DE: "Delaware", DC: "District of Columbia",
@@ -84,11 +86,14 @@ export function validateInvitationAddress(input: unknown, locale: Locale = "pt-B
   const country = isCountry(rawCountry) ? rawCountry : "BR";
   const rawPostal = typeof source.cep === "string" ? source.cep.trim().toUpperCase() : "";
   const compactCanadian = rawPostal.replace(/ /g, "");
+  const compactIrish = rawPostal.replace(/ /g, "");
+  // Syntax only: no external lookup of a guest's address.
+  const validIrish = /^(?:[AC-FHKNPRTV-Y]\d{2}|D6W) ?[0-9AC-FHKNPRTV-Y]{4}$/.test(rawPostal);
   const validCanadian = /^[ABCEGHJ-NPRSTVXY]\d[ABCEGHJ-NPRSTV-Z] ?\d[ABCEGHJ-NPRSTV-Z]\d$/.test(rawPostal);
   const data: InvitationAddress = {
     country,
     fullName: cleanText(source.fullName),
-    cep: country === "BR" ? rawPostal.replace(/\D/g, "") : country === "CA" ? `${compactCanadian.slice(0,3)} ${compactCanadian.slice(3)}` : rawPostal,
+    cep: country === "BR" ? rawPostal.replace(/\D/g, "") : country === "CA" ? `${compactCanadian.slice(0,3)} ${compactCanadian.slice(3)}` : country === "IE" && compactIrish ? `${compactIrish.slice(0,3)} ${compactIrish.slice(3)}` : rawPostal,
     street: cleanText(source.street),
     number: country === "BR" ? cleanText(source.number) : "",
     complement: cleanText(source.complement),
@@ -109,6 +114,9 @@ export function validateInvitationAddress(input: unknown, locale: Locale = "pt-B
   } else if (country === "CA") {
     if (!validCanadian) errors.cep = messages.canadianPostalCode;
     if (!Object.hasOwn(CANADIAN_PROVINCES, data.state)) errors.state = messages.province;
+  } else if (country === "IE") {
+    if (rawPostal && !validIrish) errors.cep = messages.eircode;
+    if (data.state && !IRISH_COUNTIES.some(county => county.toUpperCase() === data.state)) errors.state = messages.county;
   } else {
     if (!/^\d{5}(?:-\d{4})?$/.test(rawPostal)) errors.cep = messages.zipCode;
     if (!Object.hasOwn(US_STATES, data.state)) errors.state = messages.state;

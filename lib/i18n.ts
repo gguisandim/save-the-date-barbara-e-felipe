@@ -67,6 +67,15 @@ export type TranslationDictionary = {
     countryBrazil: string;
     countryCanada: string;
     countryUS: string;
+    countryIreland: string;
+    irishStreet: string;
+    irishStreetPlaceholder: string;
+    irishAddressLine2: string;
+    irishAddressLine2Placeholder: string;
+    irishTown: string;
+    county: string;
+    countyPlaceholder: string;
+    eircode: string;
     internationalStreet: string;
     internationalStreetPlaceholder: string;
     unit: string;
@@ -107,6 +116,8 @@ export type TranslationDictionary = {
   validation: {
     country: string;
     province: string;
+    county: string;
+    eircode: string;
     canadianPostalCode: string;
     zipCode: string;
     fullName: string;
@@ -199,6 +210,15 @@ export const translations: Record<Locale, TranslationDictionary> = {
       countryBrazil: "Brasil",
       countryCanada: "Canadá",
       countryUS: "Estados Unidos",
+      countryIreland: "Irlanda",
+      irishStreet: "ENDEREÇO — LINHA 1",
+      irishStreetPlaceholder: "Rua e número ou nome da residência",
+      irishAddressLine2: "ENDEREÇO — LINHA 2 (OPCIONAL)",
+      irishAddressLine2Placeholder: "Apartamento, unidade, localidade ou townland",
+      irishTown: "CIDADE / POST TOWN",
+      county: "CONDADO (OPCIONAL)",
+      countyPlaceholder: "Selecione o condado, se aplicável",
+      eircode: "EIRCODE (OPCIONAL, RECOMENDADO)",
       internationalStreet: "ENDEREÇO (RUA E NÚMERO)",
       internationalStreetPlaceholder: "Ex.: 123 Main Street",
       unit: "UNIDADE / APARTAMENTO (OPCIONAL)",
@@ -239,6 +259,8 @@ export const translations: Record<Locale, TranslationDictionary> = {
     validation: {
       country: "Selecione o país onde você reside.",
       province: "Selecione uma província ou território do Canadá.",
+      county: "Selecione um condado válido da Irlanda.",
+      eircode: "Informe um Eircode válido (ex.: D6W P993).",
       canadianPostalCode: "Informe um código postal canadense válido (ex.: K1A 0B1).",
       zipCode: "Informe um ZIP Code válido (5 dígitos ou ZIP+4).",
       fullName: "Informe o nome completo.",
@@ -329,6 +351,15 @@ export const translations: Record<Locale, TranslationDictionary> = {
       countryBrazil: "Brazil",
       countryCanada: "Canada",
       countryUS: "United States",
+      countryIreland: "Ireland",
+      irishStreet: "ADDRESS LINE 1",
+      irishStreetPlaceholder: "Street and number or house name",
+      irishAddressLine2: "ADDRESS LINE 2 (IF APPLICABLE)",
+      irishAddressLine2Placeholder: "Apartment, unit, locality or townland",
+      irishTown: "CITY / POST TOWN",
+      county: "COUNTY (IF APPLICABLE)",
+      countyPlaceholder: "Select county, if applicable",
+      eircode: "EIRCODE (OPTIONAL, RECOMMENDED)",
       internationalStreet: "STREET ADDRESS",
       internationalStreetPlaceholder: "e.g. 123 Main Street",
       unit: "UNIT / APT. (IF APPLICABLE)",
@@ -369,6 +400,8 @@ export const translations: Record<Locale, TranslationDictionary> = {
     validation: {
       country: "Select the country you live in.",
       province: "Select a Canadian province or territory.",
+      county: "Select a valid Irish county.",
+      eircode: "Enter a valid Eircode (e.g. D6W P993).",
       canadianPostalCode: "Enter a valid Canadian postal code (e.g. K1A 0B1).",
       zipCode: "Enter a valid ZIP Code (5 digits or ZIP+4).",
       fullName: "Please enter your full name.",

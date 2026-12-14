@@ -152,3 +152,45 @@ test.after(() => {
   if (originalVercel === undefined) delete process.env.VERCEL; else process.env.VERCEL = originalVercel;
   if (originalTrustProxy === undefined) delete process.env.TRUST_PROXY_HEADERS; else process.env.TRUST_PROXY_HEADERS = originalTrustProxy;
 });
+
+import { addressRevision, validateAddressEdit } from "../lib/admin-address-edit.ts";
+const ie = {country:"IE",fullName:"QA Ireland",street:"Example House",complement:"Test townland",city:"Dublin",state:"Dublin",cep:"d6wp993",number:"",neighborhood:""};
+test("Irish addresses accept named houses, optional county/Eircode and normalize D6W",()=>{
+  const normalized=validateInvitationAddress(ie,"en");
+  assert.equal(normalized.success,true);
+  assert.equal(normalized.data.cep,"D6W P993");
+  assert.equal(normalized.data.state,"DUBLIN");
+  assert.equal(validateInvitationAddress({...ie,cep:"",state:""}).success,true);
+  assert.equal(validateInvitationAddress({...ie,cep:"a65f4e2"}).data.cep,"A65 F4E2");
+});
+test("Irish validation rejects invalid Eircodes, county and missing postal town",()=>{
+  for(const cep of ["02108","K1A 0B1","D6W P99","D6W P9B3","D6W P9930"]) assert.equal(validateInvitationAddress({...ie,cep}).success,false);
+  assert.equal(validateInvitationAddress({...ie,state:"ON"}).success,false);
+  assert.equal(validateInvitationAddress({...ie,city:""}).success,false);
+  assert.equal(validateInvitationAddress({...ie,street:""}).success,false);
+});
+test("address editing retains original name and ignores metadata or injected fields",()=>{
+  const result=validateAddressEdit(br,{...ie,fullName:"Injected name",id:"bad",createdAt:"bad",role:"admin"});
+  assert.equal(result.success,true);
+  assert.equal(result.data.fullName,br.fullName);
+  assert.equal(result.data.country,"IE");
+  assert.equal(result.data.cep,"D6W P993");
+  assert.equal(Object.hasOwn(result.data,"id"),false);
+  assert.equal(Object.hasOwn(result.data,"role"),false);
+  assert.equal(validateAddressEdit(br,{...br,street:""}).success,false);
+});
+test("edited payload authenticates with a fresh IV and changes the revision",()=>{
+  const oldKey=process.env.INVITATION_DATA_KEY;
+  process.env.INVITATION_DATA_KEY=randomBytes(32).toString("base64");
+  try {
+    const initial=encryptInvitationAddress(br);
+    const updated=validateAddressEdit(br,{...br,street:"Rua corrigida"});
+    assert.equal(updated.success,true);
+    const encrypted=encryptInvitationAddress(updated.data);
+    assert.notEqual(initial.iv,encrypted.iv);
+    assert.notEqual(addressRevision("id",initial.iv),addressRevision("id",encrypted.iv));
+    assert.equal(addressRevision("id",initial.iv),addressRevision("id",initial.iv));
+    assert.notEqual(addressRevision("other-id",initial.iv),addressRevision("id",initial.iv));
+    assert.deepEqual(decryptInvitationAddress(encrypted),updated.data);
+  } finally {if(oldKey===undefined) delete process.env.INVITATION_DATA_KEY;else process.env.INVITATION_DATA_KEY=oldKey;}
+});

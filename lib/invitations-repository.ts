@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
 import type { InvitationAddress } from "./invitation.ts";
+import { addressRevision, validateAddressEdit } from "./admin-address-edit.ts";
 import type { HouseholdDecision } from "./household-matching.ts";
 import {
   decryptInvitationAddress,
@@ -77,6 +78,7 @@ export async function saveInvitationWithRateLimit(
 export type AdminInvitation = InvitationAddress & {
   id: string;
   createdAt: string;
+  revision?: string;
 };
 
 export type AdminInvitationList = {
@@ -101,7 +103,7 @@ function decodeAdminInvitations(stored: Record<string, unknown>[]): AdminInvitat
         iv: String(row.iv),
         authTag: String(row.auth_tag),
       });
-      rows.push({ ...address, country: address.country ?? "BR", id: String(row.id), createdAt: (row.created_at instanceof Date ? row.created_at : new Date(String(row.created_at))).toISOString() });
+      rows.push({ ...address, country: address.country ?? "BR", id: String(row.id), revision: addressRevision(String(row.id), String(row.iv)), createdAt: (row.created_at instanceof Date ? row.created_at : new Date(String(row.created_at))).toISOString() });
     } catch {
       corruptedIds.push(String(row.id));
     }
@@ -166,4 +168,25 @@ export async function adminSessionIsActive(tokenHash: string) {
 export async function revokeAdminSession(tokenHash: string) {
   const sql = getDatabase();
   await sql`DELETE FROM admin_sessions WHERE token_hash = ${tokenHash}`;
+}
+
+// Address-only update: preserve the original submission hash (it identifies the
+// original request, not the current edited address), rate-limit metadata, UUID,
+// created_at and saved grouping decisions. A replay must never overwrite an edit.
+export async function editAdminInvitationAddress(id: string, revision: string, input: Record<string, unknown>, tokenHash: string): Promise<"saved" | "invalid" | "stale"> {
+  const sql = getDatabase();
+  const rows = await sql`SELECT encrypted_payload, iv, auth_tag FROM invitation_addresses
+    WHERE id=${id}::uuid AND EXISTS (SELECT 1 FROM admin_sessions WHERE token_hash=${tokenHash} AND expires_at>NOW())`;
+  if (rows.length !== 1 || addressRevision(id, String(rows[0].iv)) !== revision) return "stale";
+  const previous = rows[0];
+  const original = decryptInvitationAddress({ encryptedPayload: String(previous.encrypted_payload), iv: String(previous.iv), authTag: String(previous.auth_tag) });
+  const validation = validateAddressEdit(original, input);
+  if (!validation.success) return "invalid";
+  const encrypted = encryptInvitationAddress(validation.data);
+  // Optimistic compare-and-swap: reject concurrent edits/deletions or revocation.
+  const saved = await sql`UPDATE invitation_addresses SET encrypted_payload=${encrypted.encryptedPayload}, iv=${encrypted.iv}, auth_tag=${encrypted.authTag}
+    WHERE id=${id}::uuid AND iv=${String(previous.iv)}
+      AND EXISTS (SELECT 1 FROM admin_sessions WHERE token_hash=${tokenHash} AND expires_at>NOW())
+    RETURNING id`;
+  return saved.length === 1 ? "saved" : "stale";
 }

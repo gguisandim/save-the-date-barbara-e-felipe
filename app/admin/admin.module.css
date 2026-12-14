@@ -75,3 +75,13 @@
 .confirmLabel { display:flex; align-items:center; gap:8px; }
 @media(max-width:900px){.stats{grid-template-columns:repeat(3,minmax(0,1fr));}}
 @media(max-width:650px){.stats{grid-template-columns:repeat(2,minmax(0,1fr));}.member{grid-template-columns:minmax(0,1fr);gap:6px;}.addressControls button{flex:1 1 140px;}.city small{white-space:normal;}}
+
+/* Inline address editor, scoped to the private admin panel. */
+.member { grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto auto; }
+.editAddress { grid-column: 1 / -1; padding: 16px; border: 1px solid #dfd4c4; border-radius: 8px; background: #fffcf6; min-width: 0; }
+.editGrid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; margin: 12px 0; }
+.editField { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 13px; }
+.editField input,.editField select { width:100%; min-width:0; height:auto; padding:10px; border:1px solid #cfc5b5; border-radius:6px; background:#fff; color:#183b43; font:inherit; font-size:16px; }
+.editField small { color:#922c25; }
+@media(max-width:900px){.member{grid-template-columns:minmax(0,1fr) minmax(0,1fr);}}
+@media(max-width:650px){.member,.editGrid{grid-template-columns:minmax(0,1fr);}.editAddress{padding:12px;}}

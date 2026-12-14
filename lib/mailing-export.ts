@@ -11,7 +11,7 @@ export function mailingExportTables(rows: AdminInvitation[], decisions: Househol
   const crossIds = new Set(overview.cross.flatMap(({a,b}) => [a.id,b.id]));
   const similarIds = new Set(overview.similar.flatMap(({a,b}) => [a.id,b.id]));
   const reviewBuckets = new Set(overview.buckets.filter(b => b.rows.some(r => crossIds.has(r.id) || similarIds.has(r.id))).map(b => b.key));
-  const groupRows: (string | number)[][] = [["Grupo de convite", "Revisão", "Destinatário(s)", "Pessoas", "País", "CEP / Postal Code / ZIP", "Rua / Street address", "Número (BR)", "Complemento / Unit / Apt.", "Bairro (BR)", "Cidade", "Estado / Província"]];
+  const groupRows: (string | number)[][] = [["Grupo de convite", "Revisão", "Destinatário(s)", "Pessoas", "País", "CEP / Postal Code / ZIP / Eircode", "Rua / Street address", "Número (BR)", "Complemento / Unit / Apt. / Linha 2", "Bairro (BR)", "Cidade", "Estado / Província / Condado"]];
   let counter = 0, reviewCount = 0;
   for (const bucket of overview.buckets) {
     for (const group of bucket.groups) {
@@ -24,6 +24,7 @@ export function mailingExportTables(rows: AdminInvitation[], decisions: Househol
       const differentAddress = members.some(row => row.id !== reference.id && compareAddresses(reference, row).kind !== "exact");
       if (differentAddress) reasons.push("diferenças no endereço; referência do primeiro cadastro listado, confira na aba Convidados");
       if (members.some(row => /^de\s+\d+[a-z]?\s*\/\s*\d+[a-z]?\s+a\s+\d+[a-z]?\s*\/\s*\d+[a-z]?$/i.test(row.complement.trim()))) reasons.push("complemento contém faixa de numeração do ViaCEP; confira o cadastro");
+      if (reference.country === "IE" && !reference.cep) reasons.push("Eircode não informado; confira o endereço postal");
       if (bucket.key.startsWith('["unresolved",')) reasons.push("número ou endereço-base não reconhecido");
       // The old schema does not distinguish cohabitation decisions from mailing decisions.
       if (members.length > 1) reasons.push("confirme que o grupo registrado deve receber um único convite");
@@ -37,7 +38,7 @@ export function mailingExportTables(rows: AdminInvitation[], decisions: Househol
   const individual = invitationExportRows(rows);
   const guestRows = [ [...individual[0], "Grupo de convite"], ...individual.slice(1).map((r,i) => [...r, groupById.get(rows[i].id)!]) ];
   // Match the dashboard's normalization and counting of cities and countries.
-  const cities = new Set(overview.buckets.map(({rows:[r]}) => `${r.city}/${r.state} · ${COUNTRY_NAMES[r.country]}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()));
+  const cities = new Set(overview.buckets.map(({rows:[r]}) => `${r.city}${r.state?`/${r.state}`:""} · ${COUNTRY_NAMES[r.country]}`.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()));
   const summary: (string | number)[][] = [
     ["Indicador", "Total / observação"],
     ["Convidados cadastrados", overview.guestCount],
@@ -46,7 +47,7 @@ export function mailingExportTables(rows: AdminInvitation[], decisions: Househol
     ["Cidades e municípios", cities.size],
     ["Países", new Set(rows.map(r => r.country)).size],
     ["Convites a conferir", reviewCount],
-    ["Critério de endereço-base", "País, estado, cidade, rua e número normalizados. Complemento, CEP e bairro não definem o agrupamento-base."],
+    ["Critério de endereço-base", "País, região, cidade, rua e número normalizados. Na Irlanda, o Eircode informado também distingue o endereço-base. Complemento e bairro não definem o agrupamento-base."],
     ["Estimativa de convites", "Um convite por grupo registrado no mesmo endereço-base; demais convidados contam individualmente."],
     ["Decisões antigas", "Decisões de coabitação antigas não são distinguíveis das novas decisões de envio. Confirme os grupos antes de enviar."],
     ["Endereço de referência", "Quando houver divergências, confira os dados individuais antes do envio. A referência não é uma validação postal."],

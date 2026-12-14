@@ -3,10 +3,11 @@
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { ADMIN_COOKIE, adminSessionTokenHash, verifyAdminSession } from "@/lib/admin-session";
-import { adminSessionIsActive, listAdminInvitations } from "@/lib/invitations-repository";
+import { adminSessionIsActive, listAdminInvitations, editAdminInvitationAddress } from "@/lib/invitations-repository";
 import { deleteAdminInvitation, saveHouseholdDecision, saveInvitationPartition } from "@/lib/admin-households-repository";
 import { addressBaseKey } from "@/lib/household-matching";
 import { validPartition } from "@/lib/mailing-overview";
+import { EDITABLE_ADDRESS_FIELDS } from "@/lib/admin-address-edit";
 import { hasAllowedActionOrigin } from "@/lib/request-security";
 
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -65,4 +66,21 @@ export async function saveMailingGroups(form:FormData) {
   } catch { redirect("/admin?erro=banco"); }
   if(!saved) redirect("/admin?erro=desatualizado");
   redirect("/admin?ok=agrupamento");
+}
+
+export async function editAddress(form: FormData) {
+  const hash=await authorize();
+  const id=getId(form.get("id")),revision=form.get("revision");
+  if(!id || typeof revision!=="string" || !/^[0-9a-f]{64}$/.test(revision) || form.get("confirm")!=="yes") redirect("/admin?erro=operacao");
+  const input: Record<string, unknown>={};
+  for(const field of EDITABLE_ADDRESS_FIELDS) {
+    const values=form.getAll(field);
+    if(values.length!==1 || typeof values[0]!=="string") redirect("/admin?erro=endereco");
+    input[field]=values[0];
+  }
+  let result: "saved" | "invalid" | "stale";
+  try { result=await editAdminInvitationAddress(id,revision,input,hash); } catch { redirect("/admin?erro=banco"); }
+  if(result==="invalid") redirect("/admin?erro=endereco");
+  if(result!=="saved") redirect("/admin?erro=desatualizado");
+  redirect("/admin?ok=endereco");
 }

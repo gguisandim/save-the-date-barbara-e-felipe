@@ -37,6 +37,7 @@ function parts(row: AdminInvitation) {
 // Missing/ambiguous house numbers are kept as separate records.
 export function addressBaseKey(row: AdminInvitation) {
   const p=parts(row);
+  if (p.country === "IE" && p.postal && p.street && p.city) return JSON.stringify([p.country,p.city,p.street,p.number,p.postal]);
   if (!p.street || !p.number || !/\d/.test(p.number)) return JSON.stringify(["unresolved",row.id]);
   return JSON.stringify([p.country,p.state,p.city,p.street,p.number]);
 }
@@ -51,13 +52,16 @@ function editDistance(a: string, b: string) {
 }
 export function compareAddresses(a: AdminInvitation, b: AdminInvitation): {kind:"exact"|"possible"|"none"; reason:string} {
   const x=parts(a), y=parts(b);
+  if (x.country === "IE" && y.country === "IE" && x.city === y.city && x.postal && x.postal === y.postal && x.street === y.street && x.number === y.number) {
+    return x.unit === y.unit && x.state === y.state ? {kind:"exact",reason:"Mesmo endereço e Eircode"} : {kind:"possible",reason:"Mesmo endereço e Eircode; confira complemento e condado."};
+  }
   if (x.country!==y.country || x.state!==y.state || x.city!==y.city) return {kind:"none",reason:""};
   if (!x.street || !y.street || !x.number || !y.number || !/\d/.test(x.number) || x.number!==y.number) return {kind:"none",reason:""};
   const sameStreet=x.street===y.street;
   const samePostal=x.postal===y.postal;
   const sameUnit=x.unit===y.unit;
   const sameNeighborhood=x.neighborhood===y.neighborhood;
-  if (sameStreet && samePostal && sameUnit && sameNeighborhood) return {kind:"exact",reason:"Mesmo endereço cadastrado"};
+  if (sameStreet && samePostal && sameUnit && sameNeighborhood && (x.country!=="IE" || Boolean(x.postal))) return {kind:"exact",reason:"Mesmo endereço cadastrado"};
   const similarStreet=sameStreet || (samePostal && Math.min(x.street.length,y.street.length)>=8 && editDistance(x.street,y.street)<=1);
   if (!similarStreet) return {kind:"none",reason:""};
   const differences=[!sameStreet&&"grafia da rua",!samePostal&&"código postal",!sameUnit&&"complemento/unidade",!sameNeighborhood&&"bairro"].filter(Boolean);

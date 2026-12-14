@@ -6,6 +6,7 @@ import {
   BRAZILIAN_STATES,
   CANADIAN_PROVINCES,
   US_STATES,
+  IRISH_COUNTIES,
   isCountry,
   type Country,
   validateInvitationAddress,
@@ -85,7 +86,7 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
       setCepStatus("idle");
     }
     const value = key === "cep" && form.country === "BR" ? formatCep(event.target.value)
-      : key === "cep" && form.country === "CA" ? event.target.value.toUpperCase() : event.target.value;
+      : key === "cep" && (form.country === "CA" || form.country === "IE") ? event.target.value.toUpperCase() : event.target.value;
     setForm((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: undefined }));
     if (status === "error") setStatus("idle");
@@ -212,6 +213,7 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
                   <option value="BR">{t.form.countryBrazil}</option>
                   <option value="CA">{t.form.countryCanada}</option>
                   <option value="US">{t.form.countryUS}</option>
+                  <option value="IE">{t.form.countryIreland}</option>
                 </select>
                 {errors.country && <small id="invitation-country-error">{errors.country}</small>}
               </label>
@@ -255,6 +257,19 @@ export function InvitationDialog({ open, onClose }: { open: boolean; onClose: ()
                   {errors.state && <small id="invitation-state-error">{errors.state}</small>}
                 </label>
               </div>
+              </> : form.country === "IE" ? <>
+                <Field label={t.form.irishStreet} placeholder={t.form.irishStreetPlaceholder} name="street" value={form.street} error={errors.street} onChange={update} autoComplete="address-line1" />
+                <Field label={t.form.irishAddressLine2} placeholder={t.form.irishAddressLine2Placeholder} name="complement" value={form.complement} error={errors.complement} onChange={update} autoComplete="address-line2" required={false} />
+                <Field label={t.form.irishTown} name="city" value={form.city} error={errors.city} onChange={update} autoComplete="address-level2" />
+                <label className={`form-field ${errors.state ? "has-error" : ""}`}>
+                  <span>{t.form.county}</span>
+                  <select id="invitation-state" name="state" value={form.state} onChange={update} autoComplete="address-level1" aria-invalid={Boolean(errors.state)} aria-describedby={errors.state ? "invitation-state-error" : undefined}>
+                    <option value="">{t.form.countyPlaceholder}</option>
+                    {IRISH_COUNTIES.map(county => <option key={county} value={county.toUpperCase()}>{county}</option>)}
+                  </select>
+                  {errors.state && <small id="invitation-state-error">{errors.state}</small>}
+                </label>
+                <Field label={t.form.eircode} placeholder="D6W P993" name="cep" value={form.cep} error={errors.cep} onChange={update} autoComplete="postal-code" required={false} />
               </> : <>
                 <Field label={t.form.internationalStreet} placeholder={t.form.internationalStreetPlaceholder} name="street" value={form.street} error={errors.street} onChange={update} autoComplete="address-line1" />
                 <Field label={t.form.unit} placeholder={t.form.unitPlaceholder} name="complement" value={form.complement} error={errors.complement} onChange={update} autoComplete="address-line2" required={false} />

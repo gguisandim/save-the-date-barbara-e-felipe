@@ -5,13 +5,14 @@ import type { AdminInvitation } from "@/lib/invitations-repository";
 import { normalizeMailingGroups, regroupSelected, type AddressBucket } from "@/lib/mailing-overview";
 import { COUNTRY_NAMES } from "@/lib/invitation";
 import { removeAddress, saveMailingGroups } from "./household-actions";
+import EditAddress from "./EditAddress";
 import styles from "./admin.module.css";
 
 const fmt = new Intl.DateTimeFormat("pt-BR", {dateStyle:"short",timeStyle:"short",timeZone:"America/Belem"});
 function searchText(value:string) { return value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim(); }
 function postal(row:AdminInvitation) { return row.country==="BR" ? row.cep.replace(/^(\d{5})(\d{3})$/,"$1-$2") : row.cep; }
 function street(row:AdminInvitation) { return row.street+(row.country==="BR"?`, ${row.number}`:""); }
-function location(row:AdminInvitation) { return `${row.city}/${row.state} · ${COUNTRY_NAMES[row.country]}`; }
+function location(row:AdminInvitation) { return `${row.city}${row.state?`/${row.state}`:""} · ${COUNTRY_NAMES[row.country]}`; }
 function AddressCard({bucket,disabled}:{bucket:AddressBucket;disabled:boolean}) {
   const initial=normalizeMailingGroups(bucket.groups.map(g=>g.ids));
   const [groups,setGroups]=useState(initial);
@@ -32,7 +33,7 @@ function AddressCard({bucket,disabled}:{bucket:AddressBucket;disabled:boolean}) 
   }
   function cancel(){setGroups(initial);setSelected([]);setConfirm(false);setEditing(false);}
   return <article className={styles.addressCard}>
-    <header className={styles.addressHeader}><div><p className={styles.eyebrow}>Endereço-base</p><h3>{street(representative)}</h3><p>{representative.country==="BR"&&representative.neighborhood?`${representative.neighborhood} · `:""}{location(representative)}<br/>{representative.country==="BR"?"CEP":representative.country==="CA"?"Postal Code":"ZIP"} {postal(representative)}</p></div><div className={styles.addressTotals}><strong>{rows.length}</strong> {rows.length===1?"convidado":"convidados"}<br/><strong>{groups.length}</strong> {groups.length===1?"convite estimado":"convites estimados"}</div></header>
+    <header className={styles.addressHeader}><div><p className={styles.eyebrow}>Endereço-base</p><h3>{street(representative)}</h3><p>{representative.country==="BR"&&representative.neighborhood?`${representative.neighborhood} · `:""}{location(representative)}<br/>{representative.country==="BR"?"CEP":representative.country==="CA"?"Postal Code":representative.country==="IE"?"Eircode":"ZIP"} {postal(representative)||"não informado"}</p></div><div className={styles.addressTotals}><strong>{rows.length}</strong> {rows.length===1?"convidado":"convidados"}<br/><strong>{groups.length}</strong> {groups.length===1?"convite estimado":"convites estimados"}</div></header>
     {bucket.variants && <p className={styles.addressNote}>Há diferenças de complemento, bairro ou código postal. Confira o destino de cada convite.</p>}
     {bucket.conflicts && <p role="alert" className={styles.error}>Existem decisões antigas conflitantes. Revise a divisão e salve para resolver.</p>}
     {rows.length>100&&<p className={styles.addressNote}>Este endereço tem mais de 100 cadastros. A edição coletiva foi desativada para evitar uma operação excessiva.</p>}
@@ -47,6 +48,7 @@ function AddressCard({bucket,disabled}:{bucket:AddressBucket;disabled:boolean}) 
         {group.map(id=>{const row=byId.get(id)!;return <div key={id} className={styles.member}>
           <div className={styles.memberInfo}>{editing&&<input type="checkbox" checked={selected.includes(id)} onChange={()=>toggle(id)} aria-label={`Selecionar ${row.fullName}`}/>}<div><h4>{row.fullName}</h4><small>Cadastro: {fmt.format(new Date(row.createdAt))}</small></div></div>
           <div className={styles.memberAddress}><strong>Complemento:</strong> {row.complement||"Não informado"}{(postal(row)!==postal(representative)||row.neighborhood!==representative.neighborhood||street(row)!==street(representative))&&<><br/>{street(row)} · {row.neighborhood} · {postal(row)}</>}</div>
+          {!editing&&!disabled&&<EditAddress key={row.revision} row={row}/>}
           {!editing&&<details className={styles.delete}><summary>Excluir</summary><p>Excluir definitivamente o cadastro de {row.fullName}?</p><form action={removeAddress}><input type="hidden" name="id" value={row.id}/><input type="hidden" name="confirm" value="yes"/><button className={styles.danger}>Confirmar exclusão</button></form></details>}
         </div>})}
       </section>)}
@@ -58,5 +60,5 @@ export default function MailingGroups({buckets,disabled}:{buckets:AddressBucket[
   const [query,setQuery]=useState("");
   const term=searchText(query);
   const visible=buckets.filter(b=>!term||b.rows.some(r=>searchText([r.fullName,r.street,r.number,r.complement,r.neighborhood,r.city,r.state,r.cep,COUNTRY_NAMES[r.country]].join(" ")).includes(term)));
-  return <><div className={styles.searchBar}><label htmlFor="guest-search">Buscar por nome ou endereço</label><input id="guest-search" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Nome, rua, cidade, CEP…"/><small>{visible.length} de {buckets.length} endereço(s)-base</small></div>{!visible.length?<p>{buckets.length?"Nenhum endereço corresponde à busca.":"Nenhum formulário recebido até o momento."}</p>:visible.map(bucket=><AddressCard key={JSON.stringify([bucket.key,bucket.rows.map(r=>r.id),bucket.decisions])} bucket={bucket} disabled={disabled}/>)}</>;
+  return <><div className={styles.searchBar}><label htmlFor="guest-search">Buscar por nome ou endereço</label><input id="guest-search" type="search" value={query} onChange={e=>setQuery(e.target.value)} placeholder="Nome, rua, cidade, CEP…"/><small>{visible.length} de {buckets.length} endereço(s)-base</small></div>{!visible.length?<p>{buckets.length?"Nenhum endereço corresponde à busca.":"Nenhum formulário recebido até o momento."}</p>:visible.map(bucket=><AddressCard key={JSON.stringify([bucket.key,bucket.rows.map(r=>[r.id,r.revision]),bucket.decisions])} bucket={bucket} disabled={disabled}/>)}</>;
 }

@@ -14,7 +14,7 @@ import styles from "./admin.module.css";
 export const metadata: Metadata = { title: "Gerenciamento de convites | Bárbara & Felipe", robots: { index: false, follow: false, nocache: true } };
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
-  const errors: Record<string, string> = { autorizacao: "Sessão inválida ou expirada. Entre novamente.", operacao: "Não foi possível concluir a operação. Atualize a página e confira os registros.", senha: "Senha incorreta.", config: "A senha administrativa ainda não está configurada ou não possui 16 caracteres.", limite: "Muitas tentativas. Aguarde até 15 minutos.", banco: "Não foi possível acessar o banco. Confira a configuração e a migração SQL.", desatualizado: "A divisão ou os convidados foram alterados. Atualize o painel e revise novamente.", origem: "A origem da solicitação administrativa não pôde ser validada." };
+  const errors: Record<string, string> = { autorizacao: "Sessão inválida ou expirada. Entre novamente.", endereco: "Endereço inválido. Confira os campos e tente novamente.", operacao: "Não foi possível concluir a operação. Atualize a página e confira os registros.", senha: "Senha incorreta.", config: "A senha administrativa ainda não está configurada ou não possui 16 caracteres.", limite: "Muitas tentativas. Aguarde até 15 minutos.", banco: "Não foi possível acessar o banco. Confira a configuração e a migração SQL.", desatualizado: "A divisão ou os convidados foram alterados. Atualize o painel e revise novamente.", origem: "A origem da solicitação administrativa não pôde ser validada." };
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ erro?: string | string[]; ok?: string | string[] }> }) {
   const query = await searchParams;
@@ -48,15 +48,16 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const cities = new Map<string, {addresses:number;guests:number}>();
   for (const bucket of overview.buckets) {
     const row=bucket.rows[0];
-    const name=`${row.city}/${row.state} · ${COUNTRY_NAMES[row.country]}`;
+    const name=`${row.city}${row.state?`/${row.state}`:""} · ${COUNTRY_NAMES[row.country]}`;
     const key=name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
     const existing=cities.get(key) || {addresses:0,guests:0};
     existing.addresses++; existing.guests+=bucket.rows.length; cities.set(key,existing);
   }
-  const cityNames = new Map(overview.buckets.map(({rows:[r]})=>{const name=`${r.city}/${r.state} · ${COUNTRY_NAMES[r.country]}`;return [name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),name] as const;}));
+  const cityNames = new Map(overview.buckets.map(({rows:[r]})=>{const name=`${r.city}${r.state?`/${r.state}`:""} · ${COUNTRY_NAMES[r.country]}`;return [name.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase(),name] as const;}));
   return <main className={styles.shell}><div className={styles.container}>
     <header className={styles.header}><div><p className={styles.eyebrow}>Bárbara &amp; Felipe · Área privada</p><h1>Endereços dos convidados</h1><p>Consulte os endereços cadastrados para o envio dos convites.</p></div><form action={logout}><button className={styles.secondary} type="submit">Sair</button></form></header>
     {message && <p role="alert" className={styles.error}>{message}</p>}
+    {query.ok === "endereco" && <p role="status" className={styles.success}>Endereço atualizado. Confira os grupos de convite após a correção.</p>}
     {query.ok === "excluido" && <p role="status" className={styles.success}>Endereço excluído do banco.</p>}
     {query.ok === "agrupamento" && <p role="status" className={styles.success}>Decisão de agrupamento salva.</p>}
     {failed ? <p role="alert" className={styles.error}>Não foi possível carregar os registros. Confira o banco, a migração SQL e a chave de criptografia original.</p> : <>
@@ -68,7 +69,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         <div><span>Cidades e municípios</span><strong>{cities.size}</strong></div>
         <div><span>Países</span><strong>{new Set(rows.map(row=>row.country)).size}</strong></div>
       </section>
-      <p className={styles.addressNote}>O endereço-base considera país, estado, cidade, rua e número, sem complemento. Um prédio ou uma casa pode ter várias famílias e convites. O total de convites é uma estimativa baseada nas divisões registradas; cadastros sem grupo contam individualmente.</p>
+      <p className={styles.addressNote}>O endereço-base considera país, região, cidade, rua e número, sem complemento. Na Irlanda, o Eircode informado também distingue o endereço-base. Um prédio ou uma casa pode ter várias famílias e convites. O total de convites é uma estimativa baseada nas divisões registradas; cadastros sem grupo contam individualmente.</p>
       <section className={styles.panel}><h2>Visão geral por cidade</h2>{!cities.size?<p>Nenhum endereço cadastrado.</p>:<div className={styles.cities}>{[...cities].sort((a,b)=>b[1].addresses-a[1].addresses).map(([key,entry])=><div key={key} className={styles.city}><span>{cityNames.get(key)}</span><progress max={overview.addressCount} value={entry.addresses} aria-label={`${entry.addresses} endereços-base`}/><small>{entry.addresses} endereço(s) · {entry.guests} convidado(s)</small></div>)}</div>}</section>
       {householdFailed&&<p role="alert" className={styles.error}>Não foi possível carregar as decisões de endereço. A edição está desativada até a regularização.</p>}
       {!householdFailed&&decisions.some(d=>d.together)&&<p className={styles.addressNote}>Grupos registrados anteriormente podem representar coabitação, não um convite único. Revise a divisão antes de enviar os convites.</p>}
@@ -83,5 +84,5 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 }
 
 function Address({row}:{row:AdminInvitation}) {
-  return <address>{row.street}{row.country === "BR" ? `, ${row.number}` : ""}{row.complement ? ` — ${row.complement}` : ""}<br/>{row.country === "BR" && `${row.neighborhood} · `}{row.city}/{row.state}<br/>{row.country === "BR" ? `CEP ${row.cep.replace(/^(\d{5})(\d{3})$/, "$1-$2")}` : `${row.country === "CA" ? "Postal Code" : "ZIP Code"} ${row.cep}`}<br/>{COUNTRY_NAMES[row.country]}</address>;
+  return <address>{row.street}{row.country === "BR" ? `, ${row.number}` : ""}{row.complement ? ` — ${row.complement}` : ""}<br/>{row.country === "BR" && `${row.neighborhood} · `}{row.city}{row.state?`/${row.state}`:""}<br/>{row.country === "BR" ? `CEP ${row.cep.replace(/^(\d{5})(\d{3})$/, "$1-$2")}` : `${row.country === "CA" ? "Postal Code" : row.country === "IE" ? "Eircode" : "ZIP Code"} ${row.cep || "não informado"}`}<br/>{COUNTRY_NAMES[row.country]}</address>;
 }

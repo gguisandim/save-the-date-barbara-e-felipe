@@ -149,3 +149,33 @@ test('empty export retains all three sheets, headers and zero counts',()=>{
   assert.equal(Object.fromEntries(tables.summary.slice(1))['Convites estimados'],0);
   assert.equal(exportZipEntries(mailingWorkbook(tables)).has('xl/worksheets/sheet3.xml'),true);
 });
+
+const irish = {country:'IE',street:'Example House',city:'Dublin',state:'DUBLIN',cep:'D6W P993',number:'',neighborhood:'',complement:''};
+test('Irish named properties with matching Eircode share an address, not an automatic invitation',()=>{
+  const rows=[guest('a',irish),guest('b',{...irish,complement:'Apt 2'})];
+  const overview=buildMailingOverview(rows,[]);
+  assert.equal(overview.addressCount,1);assert.equal(overview.invitationCount,2);assert.equal(overview.buckets[0].variants,true);
+  assert.equal(buildMailingOverview(rows,[{a:'a',b:'b',together:true}]).invitationCount,1);
+  assert.equal(buildMailingOverview([rows[0],guest('b',{...irish,cep:'D6W P994'})],[]).addressCount,2);
+});
+test('Irish named properties without Eircode remain separate and exports flag missing code',()=>{
+  const rows=[guest('a',{...irish,cep:''}),guest('b',{...irish,cep:''})];
+  assert.equal(buildMailingOverview(rows,[]).addressCount,2);
+  const tables=mailingExportTables(rows,[]);
+  assert.match(tables.groupRows[1][1],/Eircode não informado/);
+});
+test('Irish exports include Eircode and county in both CSVs and Excel',()=>{
+  const tables=mailingExportTables([guest('a',irish)],[]);
+  for(const mode of ['guests','groups']) {const csv=mailingCsv(tables,mode);assert.match(csv,/Irlanda/);assert.match(csv,/D6W P993/);assert.match(csv,/DUBLIN/);assert.match(csv,/Eircode/);assert.doesNotMatch(csv,/revision|token_hash|auth_tag/i);}
+  const files=exportZipEntries(mailingWorkbook(tables));
+  for(const index of [2,3])assert.match(files.get(`xl/worksheets/sheet${index}.xml`),/D6W P993/);
+});
+test('address correction updates overview and exports without losing explicit decisions',()=>{
+  const a=guest('a'),b=guest('b',{street:'Rua das Florez'}),d=[{a:'a',b:'b',together:true}];
+  assert.equal(buildMailingOverview([a,b],d).addressCount,2);
+  const corrected={...b,street:a.street};
+  assert.equal(buildMailingOverview([a,corrected],d).addressCount,1);
+  const tables=mailingExportTables([a,corrected],d);
+  assert.equal(tables.groupRows.length,2);
+  assert.doesNotMatch(mailingCsv(tables,'guests'),/Rua das Florez/);
+});

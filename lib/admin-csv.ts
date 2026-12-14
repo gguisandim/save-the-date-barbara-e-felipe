@@ -2,7 +2,7 @@ import { COUNTRY_NAMES } from "./invitation.ts";
 import type { AdminInvitation } from "./invitations-repository.ts";
 
 export function invitationExportRows(rows: AdminInvitation[]): string[][] {
-  const columns = ["Nome", "País", "CEP / Postal Code / ZIP", "Rua / Street address", "Número (BR)", "Complemento / Unit / Apt.", "Bairro (BR)", "Cidade", "Estado / Província"];
+  const columns = ["Nome", "País", "CEP / Postal Code / ZIP / Eircode", "Rua / Street address", "Número (BR)", "Complemento / Unit / Apt. / Linha 2", "Bairro (BR)", "Cidade", "Estado / Província / Condado"];
   return [columns, ...rows.map(row => [row.fullName, COUNTRY_NAMES[row.country ?? "BR"], row.cep, row.street, row.number, row.complement, row.neighborhood, row.city, row.state])];
 }
 

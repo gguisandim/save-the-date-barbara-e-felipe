@@ -54,7 +54,7 @@ async function openForm(page) {
 async function submitCountry(page, country) {
   await openForm(page);
   await page.locator("#invitation-country").selectOption(country);
-  await page.locator("#invitation-fullName").fill(country === "BR" ? "Convidada Teste Brasil" : country === "CA" ? "Test Guest Canada" : "Test Guest United States");
+  await page.locator("#invitation-fullName").fill(country === "BR" ? "Convidada Teste Brasil" : country === "CA" ? "Test Guest Canada" : country === "IE" ? "Test Guest Ireland" : "Test Guest United States");
   if (country === "BR") {
     await page.locator("#invitation-cep").fill("66000-000");
     await page.locator("#invitation-street").fill("Avenida de Teste");
@@ -64,9 +64,9 @@ async function submitCountry(page, country) {
     await page.locator("#invitation-state").selectOption("PA");
   } else {
     await page.locator("#invitation-street").fill("123 Test Street");
-    await page.locator("#invitation-city").fill(country === "CA" ? "Ottawa" : "Boston");
-    await page.locator("#invitation-state").selectOption(country === "CA" ? "ON" : "MA");
-    await page.locator("#invitation-cep").fill(country === "CA" ? "K1A 0B1" : "02108-1234");
+    await page.locator("#invitation-city").fill(country === "CA" ? "Ottawa" : country === "IE" ? "Dublin" : "Boston");
+    await page.locator("#invitation-state").selectOption(country === "CA" ? "ON" : country === "IE" ? "DUBLIN" : "MA");
+    await page.locator("#invitation-cep").fill(country === "CA" ? "K1A 0B1" : country === "IE" ? "D6W P993" : "02108-1234");
   }
   const responsePromise = page.waitForRequest(request => request.url().endsWith("/api/invitations") && request.method() === "POST");
   await page.locator(".submit-address").click();
@@ -142,8 +142,8 @@ for (const [name, browserType] of Object.entries({ chromium, firefox, webkit }).
     await page.locator(".dialog-close").click();
   }
 
-  for (const country of ["BR", "CA", "US"]) await submitCountry(page, country);
-  assert.equal(submissions.length, 3);
+  for (const country of ["BR", "CA", "US", "IE"]) await submitCountry(page, country);
+  assert.equal(submissions.length, 4);
   await page.screenshot({ path: path.join(output, `${name}-mobile.png`), fullPage: false });
 
   const unauthorized = await context.request.get(`${baseUrl}/admin/export`);
